@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Creative Engine</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from '../js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+        <section class="w-full md:w-[480px] p-5 flex flex-col justify-between h-full overflow-y-auto border-r border-[#22252e] bg-[#13151a]">
+            <div class="space-y-6">
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">OurDream Generator</h1>
+                    <p class="text-xs text-slate-400 mt-1">Combine generation tags seamlessly to compose uncensored concepts.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Base Subject Core</label>
+                        <div class="flex gap-1.5">
+                            <button id="enhanceBtn" onclick="enhancePrompt()" class="text-[10px] px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-md transition flex items-center gap-1"><i class="fa-solid fa-wand-sparkles"></i> Enhance</button>
+                            <button onclick="randomPrompt()" class="text-[10px] px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-md transition flex items-center gap-1"><i class="fa-solid fa-dice"></i> Random</button>
+                        </div>
+                    </div>
+                    <input id="promptInput" type="text" class="w-full p-3 text-sm rounded-xl glass-input text-slate-100" placeholder="e.g. 1female, beautiful cybernetic android">
+                    <div class="mt-2 p-2.5 rounded-lg bg-slate-900/50 border border-slate-800">
+                        <p id="promptPreview" class="text-xs text-slate-600 leading-relaxed">Enter a prompt or select tags to compose a prompt...</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Negative Prompt</label>
+                    <input id="negativePrompt" type="text" class="w-full p-3 text-sm rounded-xl glass-input text-slate-100" placeholder="e.g. blurry, low quality, deformed, bad anatomy">
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dimensions</label>
+                        <select id="dimensionSelector" class="w-full p-2.5 text-xs rounded-xl glass-input text-slate-200 cursor-pointer bg-[#1c202b]">
+                            <option value="512x512">512x512</option>
+                            <option value="768x768">768x768</option>
+                            <option value="768x1024">768x1024</option>
+                            <option value="1024x768">1024x768</option>
+                            <option value="512x768">512x768</option>
+                            <option value="768x512">768x512</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Seed</label>
+                        <button id="seedLockBtn" onclick="toggleSeedLock()" class="w-full p-2.5 text-xs rounded-xl glass-input text-slate-300 cursor-pointer flex items-center justify-center gap-1"><i class="fa-solid fa-lock-open"></i> Lock</button>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Batch</label>
+                        <select id="batchSelector" class="w-full p-2.5 text-xs rounded-xl glass-input text-slate-200 cursor-pointer bg-[#1c202b]">
+                            <option value="1">1 Image</option>
+                            <option value="2">2 Images</option>
+                            <option value="4">4 Images</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <button onclick="toggleAdvancedControls()" class="w-full flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-300 transition">
+                        <span><i class="fa-solid fa-sliders mr-1"></i> Advanced Controls</span>
+                        <i id="advancedChevron" class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <div id="advancedControls" class="hidden space-y-3 pt-2">
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500 uppercase">Guidance Scale: <span id="cfgValue" class="text-purple-400">3.5</span></label>
+                            <input id="cfgSlider" type="range" min="1" max="20" step="0.5" value="3.5" oninput="document.getElementById('cfgValue').textContent=this.value" class="w-full accent-purple-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500 uppercase">Inference Steps: <span id="stepsValue" class="text-purple-400">28</span></label>
+                            <input id="stepsSlider" type="range" min="10" max="50" step="1" value="28" oninput="document.getElementById('stepsValue').textContent=this.value" class="w-full accent-purple-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tag Builder</span>
+                    <button onclick="clearAllTags()" class="text-[10px] px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 hover:text-slate-200 rounded-md transition flex items-center gap-1"><i class="fa-solid fa-eraser"></i> Clear All</button>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Subject</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'subject')" data-val="1girl, solo" class="option-pill px-3 py-1.5 text-xs rounded-lg">1Girl</button>
+                        <button onclick="togglePill(this, 'subject')" data-val="1boy, solo" class="option-pill px-3 py-1.5 text-xs rounded-lg">1Boy</button>
+                        <button onclick="togglePill(this, 'subject')" data-val="2girls" class="option-pill px-3 py-1.5 text-xs rounded-lg">2Girls</button>
+                        <button onclick="togglePill(this, 'subject')" data-val="1girl, 1boy, couple" class="option-pill px-3 py-1.5 text-xs rounded-lg">Couple</button>
+                        <button onclick="togglePill(this, 'subject')" data-val="multiple girls, group" class="option-pill px-3 py-1.5 text-xs rounded-lg">Group</button>
+                        <button onclick="togglePill(this, 'subject')" data-val="1girl, solo, self-portrait" class="option-pill px-3 py-1.5 text-xs rounded-lg">Selfie</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Body Type / Build</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'build')" data-val="slender lean build, toned physique" class="option-pill px-3 py-1.5 text-xs rounded-lg">Slim</button>
+                        <button onclick="togglePill(this, 'build')" data-val="voluptuous curvy body, hourglass proportions, thick thighs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Curvy</button>
+                        <button onclick="togglePill(this, 'build')" data-val="athletic muscular body, defined abs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Athletic</button>
+                        <button onclick="togglePill(this, 'build')" data-val="tall statuesque model height, long legs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tall</button>
+                        <button onclick="togglePill(this, 'build')" data-val="petite small frame, delicate features, short" class="option-pill px-3 py-1.5 text-xs rounded-lg">Petite</button>
+                        <button onclick="togglePill(this, 'build')" data-val="plus size full figured body, soft curves, wide hips" class="option-pill px-3 py-1.5 text-xs rounded-lg">Plus Size</button>
+                        <button onclick="togglePill(this, 'build')" data-val="muscular bodybuilder physique, ripped muscles, six pack" class="option-pill px-3 py-1.5 text-xs rounded-lg">Muscular</button>
+                        <button onclick="togglePill(this, 'build')" data-val="androgynous ethereal figure, slender limbs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Androgynous</button>
+                        <button onclick="togglePill(this, 'build')" data-val="shortstack, petite but curvy, compact figure" class="option-pill px-3 py-1.5 text-xs rounded-lg">Shortstack</button>
+                        <button onclick="togglePill(this, 'build')" data-val="tall and broad-shouldered, imposing frame" class="option-pill px-3 py-1.5 text-xs rounded-lg">Amazonian</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Proportions</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'proportions')" data-val="small breasts, flat chest" class="option-pill px-3 py-1.5 text-xs rounded-lg">Small</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="medium breasts, average bust" class="option-pill px-3 py-1.5 text-xs rounded-lg">Medium</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="large breasts, generous bust" class="option-pill px-3 py-1.5 text-xs rounded-lg">Large</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="huge breasts, massive bust" class="option-pill px-3 py-1.5 text-xs rounded-lg">Huge</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="wide hips, thick thighs, pear shape" class="option-pill px-3 py-1.5 text-xs rounded-lg">Wide Hips</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="narrow waist, corset waist, cinched" class="option-pill px-3 py-1.5 text-xs rounded-lg">Narrow Waist</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="long legs, slender legs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Long Legs</button>
+                        <button onclick="togglePill(this, 'proportions')" data-val="thick thighs, muscular thighs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Thick Thighs</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Hair Style</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="short hair, bob cut" class="option-pill px-3 py-1.5 text-xs rounded-lg">Short Bob</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="medium hair, shoulder length" class="option-pill px-3 py-1.5 text-xs rounded-lg">Medium</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="long hair, flowing hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Long</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="very long hair, waist-length hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Very Long</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="twin tails, pigtails" class="option-pill px-3 py-1.5 text-xs rounded-lg">Twin Tails</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="ponytail, high ponytail" class="option-pill px-3 py-1.5 text-xs rounded-lg">Ponytail</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="curly hair, wavy hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Curly/Wavy</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="straight hair, sleek hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Straight</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="messy hair, bed hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Messy</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="braided hair, side braid" class="option-pill px-3 py-1.5 text-xs rounded-lg">Braided</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="swept bangs, blunt bangs" class="option-pill px-3 py-1.5 text-xs rounded-lg">Bangs</button>
+                        <button onclick="togglePill(this, 'hairstyle')" data-val="hime cut, princess hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Hime Cut</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Hair Color</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'haircolor')" data-val="blonde hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Blonde</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="black hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Black</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="brown hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Brown</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="red hair, ginger hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Red</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="white hair, silver hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">White/Silver</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="pink hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Pink</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="blue hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Blue</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="purple hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Purple</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="green hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Green</button>
+                        <button onclick="togglePill(this, 'haircolor')" data-val="gradient hair, multicolored hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Gradient</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Eye Color</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="blue eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Blue</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="green eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Green</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="brown eyes, hazel eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Brown</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="amber eyes, golden eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Amber</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="red eyes, crimson eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Red</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="purple eyes, violet eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Purple</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="heterochromia, different colored eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Heterochromia</button>
+                        <button onclick="togglePill(this, 'eyecolor')" data-val="glowing eyes, luminous eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Glowing</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Eye Shape</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="big eyes, wide eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Big</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="narrow eyes, sharp eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Narrow</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="half-closed eyes, bedroom eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Half-Closed</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="closed eyes, serene expression" class="option-pill px-3 py-1.5 text-xs rounded-lg">Closed</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="sparkling eyes, detailed eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Sparkling</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="tsurime, upturned eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tsurime</button>
+                        <button onclick="togglePill(this, 'eyeshape')" data-val="tareme, droopy eyes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tareme</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Facial Expression</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'expression')" data-val="smiling, gentle smile" class="option-pill px-3 py-1.5 text-xs rounded-lg">Smile</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="blush, embarrassed expression" class="option-pill px-3 py-1.5 text-xs rounded-lg">Blush</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="seductive expression, smirk" class="option-pill px-3 py-1.5 text-xs rounded-lg">Seductive</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="serious expression, stoic face" class="option-pill px-3 py-1.5 text-xs rounded-lg">Serious</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="surprised, open mouth, gasp" class="option-pill px-3 py-1.5 text-xs rounded-lg">Surprised</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="angry expression, glaring" class="option-pill px-3 py-1.5 text-xs rounded-lg">Angry</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="crying, tears, sad expression" class="option-pill px-3 py-1.5 text-xs rounded-lg">Crying</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="laughing, happy expression, open mouth smile" class="option-pill px-3 py-1.5 text-xs rounded-lg">Laughing</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="shy expression, looking away, averted gaze" class="option-pill px-3 py-1.5 text-xs rounded-lg">Shy</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="confident expression, slight smile, chin up" class="option-pill px-3 py-1.5 text-xs rounded-lg">Confident</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="pouting, lips pursed, annoyed" class="option-pill px-3 py-1.5 text-xs rounded-lg">Pouting</button>
+                        <button onclick="togglePill(this, 'expression')" data-val="winking, playful expression" class="option-pill px-3 py-1.5 text-xs rounded-lg">Winking</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Skin Tone</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'skin')" data-val="pale skin, fair skin" class="option-pill px-3 py-1.5 text-xs rounded-lg">Pale</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="light skin, light complexion" class="option-pill px-3 py-1.5 text-xs rounded-lg">Light</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="tan skin, sun-kissed" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tan</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="dark skin, deep complexion" class="option-pill px-3 py-1.5 text-xs rounded-lg">Dark</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="olive skin, Mediterranean complexion" class="option-pill px-3 py-1.5 text-xs rounded-lg">Olive</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="porcelain skin, flawless skin texture" class="option-pill px-3 py-1.5 text-xs rounded-lg">Porcelain</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="freckles, dotted skin" class="option-pill px-3 py-1.5 text-xs rounded-lg">Freckles</button>
+                        <button onclick="togglePill(this, 'skin')" data-val="glowing skin, dewy skin, radiant complexion" class="option-pill px-3 py-1.5 text-xs rounded-lg">Glowing</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Outfit / Attire Style</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'outfit')" data-val="futuristic glowing latex bodysuit" class="option-pill px-3 py-1.5 text-xs rounded-lg">Sci-Fi Suit</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="elegant silk lingerie set, translucent trim" class="option-pill px-3 py-1.5 text-xs rounded-lg">Lingerie</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="revealing micro bikini, summer aesthetic" class="option-pill px-3 py-1.5 text-xs rounded-lg">Bikini</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="unbuttoned casual shirt, wet clothing effect" class="option-pill px-3 py-1.5 text-xs rounded-lg">Casual Open</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="flowing evening gown, high slit, elegant fabric" class="option-pill px-3 py-1.5 text-xs rounded-lg">Evening Gown</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="leather biker jacket, thigh-high boots, edgy look" class="option-pill px-3 py-1.5 text-xs rounded-lg">Leather Gear</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="traditional kimono, loose obi sash, falling fabric" class="option-pill px-3 py-1.5 text-xs rounded-lg">Kimono</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="maid uniform outfit, lace apron, thigh-high stockings" class="option-pill px-3 py-1.5 text-xs rounded-lg">Maid</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="fantasy armor, ornate breastplate, battle-worn metal" class="option-pill px-3 py-1.5 text-xs rounded-lg">Fantasy Armor</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="cozy oversized sweater, bare shoulders, off-the-shoulder" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cozy Sweater</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="business suit, pencil skirt, glasses, professional" class="option-pill px-3 py-1.5 text-xs rounded-lg">Office Wear</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="sheer transparent nightgown, delicate lace edges" class="option-pill px-3 py-1.5 text-xs rounded-lg">Sheer Gown</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="school uniform, pleated skirt, collared shirt" class="option-pill px-3 py-1.5 text-xs rounded-lg">School Uniform</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="swimsuit, one-piece, athletic swimwear" class="option-pill px-3 py-1.5 text-xs rounded-lg">Swimsuit</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="gothic dress, dark lace, choker, Victorian style" class="option-pill px-3 py-1.5 text-xs rounded-lg">Gothic</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="crop top and shorts, casual streetwear" class="option-pill px-3 py-1.5 text-xs rounded-lg">Streetwear</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="naked, nude, bare skin" class="option-pill px-3 py-1.5 text-xs rounded-lg">Nude</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="towel wrapped around body, post-bath" class="option-pill px-3 py-1.5 text-xs rounded-lg">Towel</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="cheerleader uniform, pleated skirt, pom-poms" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cheerleader</button>
+                        <button onclick="togglePill(this, 'outfit')" data-val="nurse outfit, white uniform, cap" class="option-pill px-3 py-1.5 text-xs rounded-lg">Nurse</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Accessories</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'accessory')" data-val="glasses, spectacles" class="option-pill px-3 py-1.5 text-xs rounded-lg">Glasses</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="choker, neck accessory" class="option-pill px-3 py-1.5 text-xs rounded-lg">Choker</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="earrings, jewelry" class="option-pill px-3 py-1.5 text-xs rounded-lg">Earrings</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="cat ears, animal ears headband" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cat Ears</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="tiara, crown, royal headpiece" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tiara</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="hat, wide-brim hat" class="option-pill px-3 py-1.5 text-xs rounded-lg">Hat</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="thigh-high boots, knee-high boots" class="option-pill px-3 py-1.5 text-xs rounded-lg">Boots</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="high heels, stilettos" class="option-pill px-3 py-1.5 text-xs rounded-lg">Heels</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="gloves, elbow gloves" class="option-pill px-3 py-1.5 text-xs rounded-lg">Gloves</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="necklace, pendant, collar" class="option-pill px-3 py-1.5 text-xs rounded-lg">Necklace</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="tattoo, body art, inked skin" class="option-pill px-3 py-1.5 text-xs rounded-lg">Tattoo</button>
+                        <button onclick="togglePill(this, 'accessory')" data-val="scarf, flowing scarf" class="option-pill px-3 py-1.5 text-xs rounded-lg">Scarf</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Camera / Shot Type</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'camera')" data-val="close-up portrait, face focus" class="option-pill px-3 py-1.5 text-xs rounded-lg">Close-Up</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="upper body portrait, bust shot" class="option-pill px-3 py-1.5 text-xs rounded-lg">Upper Body</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="cowboy shot, mid-thigh up" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cowboy Shot</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="full body shot, head to toe" class="option-pill px-3 py-1.5 text-xs rounded-lg">Full Body</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="wide shot, environmental framing" class="option-pill px-3 py-1.5 text-xs rounded-lg">Wide Shot</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="dutch angle, tilted camera" class="option-pill px-3 py-1.5 text-xs rounded-lg">Dutch Angle</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="from below, low angle, looking up" class="option-pill px-3 py-1.5 text-xs rounded-lg">Low Angle</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="from behind, rear view" class="option-pill px-3 py-1.5 text-xs rounded-lg">From Behind</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="pov, first person perspective" class="option-pill px-3 py-1.5 text-xs rounded-lg">POV</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="fisheye lens, distorted perspective" class="option-pill px-3 py-1.5 text-xs rounded-lg">Fisheye</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="85mm lens, shallow depth of field, bokeh" class="option-pill px-3 py-1.5 text-xs rounded-lg">85mm Portrait</button>
+                        <button onclick="togglePill(this, 'camera')" data-val="35mm lens, environmental portrait" class="option-pill px-3 py-1.5 text-xs rounded-lg">35mm Wide</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Setting / Environment</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'setting')" data-val="luxurious bedroom with silk sheets, warm ambiance" class="option-pill px-3 py-1.5 text-xs rounded-lg">Bedroom</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="tropical beach at sunset, golden hour glow" class="option-pill px-3 py-1.5 text-xs rounded-lg">Beach</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="rainy neon city street, reflections on wet pavement" class="option-pill px-3 py-1.5 text-xs rounded-lg">Neon City</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="enchanted forest clearing, dappled sunlight through leaves" class="option-pill px-3 py-1.5 text-xs rounded-lg">Forest</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="elegant bathroom with steam, marble tiles, rainfall shower" class="option-pill px-3 py-1.5 text-xs rounded-lg">Bathroom</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="rooftop terrace at night, city skyline backdrop, stars above" class="option-pill px-3 py-1.5 text-xs rounded-lg">Rooftop</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="studio photoshoot with seamless backdrop and softboxes" class="option-pill px-3 py-1.5 text-xs rounded-lg">Studio</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="ancient temple ruins, overgrown vines, mystical atmosphere" class="option-pill px-3 py-1.5 text-xs rounded-lg">Temple Ruins</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="cozy fireplace living room, warm flickering light" class="option-pill px-3 py-1.5 text-xs rounded-lg">Fireplace</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="underwater scene, caustic light rays, floating hair" class="option-pill px-3 py-1.5 text-xs rounded-lg">Underwater</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="flower field, blooming garden, natural outdoor" class="option-pill px-3 py-1.5 text-xs rounded-lg">Flower Field</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="snowy mountain landscape, winter scenery" class="option-pill px-3 py-1.5 text-xs rounded-lg">Snowy Mountain</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="classroom interior, school desks, chalkboard" class="option-pill px-3 py-1.5 text-xs rounded-lg">Classroom</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="space station interior, stars visible through window" class="option-pill px-3 py-1.5 text-xs rounded-lg">Space Station</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="japanese onsen, hot spring, steam, bamboo" class="option-pill px-3 py-1.5 text-xs rounded-lg">Onsen</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="luxury yacht deck, open ocean, sunny sky" class="option-pill px-3 py-1.5 text-xs rounded-lg">Yacht</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="gothic cathedral interior, stained glass, stone pillars" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cathedral</button>
+                        <button onclick="togglePill(this, 'setting')" data-val="desert dunes, sand, harsh sun, mirage" class="option-pill px-3 py-1.5 text-xs rounded-lg">Desert</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Lighting / Mood</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'mood')" data-val="soft warm candlelight, intimate romantic mood" class="option-pill px-3 py-1.5 text-xs rounded-lg">Candlelight</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="dramatic chiaroscuro lighting, deep shadows, high contrast" class="option-pill px-3 py-1.5 text-xs rounded-lg">Dramatic</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="dreamy pastel haze, ethereal soft focus, gentle bloom" class="option-pill px-3 py-1.5 text-xs rounded-lg">Dreamy</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="golden hour backlight, rim lighting, warm glow" class="option-pill px-3 py-1.5 text-xs rounded-lg">Golden Hour</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="moody blue moonlight, cool tones, mysterious atmosphere" class="option-pill px-3 py-1.5 text-xs rounded-lg">Moonlit</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="vibrant neon glow, magenta and cyan accents, electric energy" class="option-pill px-3 py-1.5 text-xs rounded-lg">Neon Glow</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="bright studio lighting, even illumination, clean white" class="option-pill px-3 py-1.5 text-xs rounded-lg">Studio Bright</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="foggy misty atmosphere, diffused light, muted palette" class="option-pill px-3 py-1.5 text-xs rounded-lg">Misty</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="volumetric god rays, sunbeams through window, dust particles" class="option-pill px-3 py-1.5 text-xs rounded-lg">God Rays</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="sensual low-key lighting, selective highlights on skin" class="option-pill px-3 py-1.5 text-xs rounded-lg">Low-Key</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="high-key lighting, bright and airy, overexposed whites" class="option-pill px-3 py-1.5 text-xs rounded-lg">High-Key</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="split lighting, half face in shadow, dramatic contrast" class="option-pill px-3 py-1.5 text-xs rounded-lg">Split Lighting</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="backlit silhouette, glowing outline, dark foreground" class="option-pill px-3 py-1.5 text-xs rounded-lg">Backlit</button>
+                        <button onclick="togglePill(this, 'mood')" data-val="colored gel lighting, red and blue gels, club atmosphere" class="option-pill px-3 py-1.5 text-xs rounded-lg">Colored Gels</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 tag-section">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Art Style / Quality</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="togglePill(this, 'artstyle')" data-val="anime style, cel shading, vibrant colors" class="option-pill px-3 py-1.5 text-xs rounded-lg">Anime</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="photorealistic, hyperrealistic, 8k, raw photo" class="option-pill px-3 py-1.5 text-xs rounded-lg">Photorealistic</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="oil painting style, brush strokes, canvas texture" class="option-pill px-3 py-1.5 text-xs rounded-lg">Oil Painting</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="watercolor style, soft washes, bleeding colors" class="option-pill px-3 py-1.5 text-xs rounded-lg">Watercolor</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="digital painting, concept art, artstation trending" class="option-pill px-3 py-1.5 text-xs rounded-lg">Digital Art</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="manga style, black and white, screentone, ink" class="option-pill px-3 py-1.5 text-xs rounded-lg">Manga</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="3D render, octane render, subsurface scattering" class="option-pill px-3 py-1.5 text-xs rounded-lg">3D Render</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="chibi style, super deformed, cute proportions" class="option-pill px-3 py-1.5 text-xs rounded-lg">Chibi</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="semi-realistic, stylized realism, painterly anime" class="option-pill px-3 py-1.5 text-xs rounded-lg">Semi-Realistic</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="pixel art, retro game style, low resolution" class="option-pill px-3 py-1.5 text-xs rounded-lg">Pixel Art</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="cinematic film still, anamorphic, color graded" class="option-pill px-3 py-1.5 text-xs rounded-lg">Cinematic</button>
+                        <button onclick="togglePill(this, 'artstyle')" data-val="masterpiece, best quality, ultra-detailed, highly detailed" class="option-pill px-3 py-1.5 text-xs rounded-lg">Masterpiece</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Engine Profile Style</label>
+                    <div class="grid grid-cols-3 gap-2" id="presetContainer">
+                        <button onclick="selectPreset('anime')" id="preset-anime" class="preset-card p-3 rounded-xl text-xs font-medium text-left active">✨ Anime</button>
+                        <button onclick="selectPreset('realism')" id="preset-realism" class="preset-card p-3 rounded-xl text-xs font-medium text-left">📸 Realism</button>
+                        <button onclick="selectPreset('cyberpunk')" id="preset-cyberpunk" class="preset-card p-3 rounded-xl text-xs font-medium text-left">🌆 Cyberpunk</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Prompt Templates</label>
+                        <button onclick="saveCurrentAsTemplate()" class="text-[10px] px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-md transition flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> Save Current</button>
+                    </div>
+                    <div id="templateList" class="space-y-1.5 max-h-40 overflow-y-auto">
+                        <p class="text-xs text-slate-500 text-center py-2">No saved templates yet</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Recent Prompts</label>
+                    <div id="historyList" class="space-y-1.5 max-h-32 overflow-y-auto">
+                        <p class="text-xs text-slate-500 text-center py-2">No recent prompts</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-800 space-y-2">
+                <button onclick="executeOurDreamGeneration()" class="w-full studio-btn text-white py-3.5 px-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Render Generation
+                </button>
+                <button id="rerollBtn" onclick="rerollGeneration()" class="hidden w-full bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-dice"></i> Re-roll (New Seed)
+                </button>
+            </div>
+        </section>
+
+        <section class="flex-1 p-6 flex flex-col items-center justify-center relative bg-[#090a0f] overflow-y-auto">
+            <div id="placeholderScreen" class="text-center space-y-3">
+                <i class="fa-solid fa-bolt text-4xl text-slate-600 block animate-pulse"></i>
+                <p class="text-sm font-medium text-slate-300">OurDream Canvas Initialized</p>
+                <p class="text-xs text-slate-500">Enter a prompt and hit Render</p>
+            </div>
+
+            <div id="loadingOverlay" class="hidden text-center space-y-4">
+                <div class="flex flex-wrap gap-3 justify-center" id="batchLoaders"></div>
+                <p class="text-sm text-purple-400" id="loadingText">Generating images...</p>
+            </div>
+
+            <div id="batchResults" class="hidden w-full max-w-2xl">
+                <div id="batchGrid" class="grid gap-3 justify-center" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));"></div>
+            </div>
+
+            <div id="actionControls" class="hidden mt-4 flex items-center gap-3">
+                <button onclick="downloadAllImages()" class="px-4 py-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-download"></i> Download All
+                </button>
+                <button onclick="saveAllToCloud()" class="px-4 py-2.5 bg-emerald-600/20 border border-emerald-500/30 hover:bg-emerald-600/30 text-emerald-400 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Save All to Cloud
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script src="../components/sidebar.js"></script>
+    <script src="../js/generator.js"></script>
+    <script type="module">
+        import { saveGeneration, getPromptTemplates, savePromptTemplate, deletePromptTemplate, getRecentGenerations, toggleTemplatePublic } from '../js/supabase-client.js';
+        window.saveGeneration = saveGeneration;
+        window.getPromptTemplates = getPromptTemplates;
+        window.savePromptTemplate = savePromptTemplate;
+        window.deletePromptTemplate = deletePromptTemplate;
+        window.getRecentGenerations = getRecentGenerations;
+        window.loadTemplateList();
+        window.loadHistoryList();
+    </script>
+    <script>
+        let chosenTags = {
+            subject: '', build: '', proportions: '', hairstyle: '', haircolor: '',
+            eyecolor: '', eyeshape: '', expression: '', skin: '', outfit: '',
+            accessory: '', pose: '', camera: '', setting: '', mood: '', artstyle: ''
+        };
+
+        let batchResults = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pi = document.getElementById('promptInput');
+            if (pi) pi.addEventListener('input', updatePromptPreview);
+            updatePromptPreview();
+        });
+
+        function togglePill(button, category) {
+            button.parentElement.querySelectorAll('.option-pill').forEach(btn => {
+                if(btn !== button) btn.classList.remove('active');
+            });
+
+            button.classList.toggle('active');
+            if(button.classList.contains('active')) {
+                chosenTags[category] = button.getAttribute('data-val');
+            } else {
+                chosenTags[category] = '';
+            }
+            updatePromptPreview();
+        }
+
+        function getActiveTagCount() {
+            return Object.values(chosenTags).filter(v => v).length;
+        }
+
+        function getComposedPrompt() {
+            const coreSubject = document.getElementById('promptInput').value.trim();
+            const tagArray = [];
+            if (coreSubject) tagArray.push(coreSubject);
+            Object.values(chosenTags).forEach(val => {
+                if(val) tagArray.push(val);
+            });
+            return tagArray.join(', ');
+        }
+
+        function updatePromptPreview() {
+            const composed = getComposedPrompt();
+            const preview = document.getElementById('promptPreview');
+            if (preview) {
+                if (composed) {
+                    preview.textContent = composed;
+                    preview.classList.remove('text-slate-600');
+                    preview.classList.add('text-slate-400');
+                } else {
+                    preview.textContent = 'Enter a prompt or select tags to compose a prompt...';
+                    preview.classList.add('text-slate-600');
+                    preview.classList.remove('text-slate-400');
+                }
+            }
+        }
+
+        function clearAllTags() {
+            Object.keys(chosenTags).forEach(k => chosenTags[k] = '');
+            document.querySelectorAll('.option-pill.active').forEach(btn => btn.classList.remove('active'));
+            updatePromptPreview();
+            showToast('All tags cleared');
+        }
+
+        async function executeOurDreamGeneration() {
+            const composed = getComposedPrompt();
+            if(!composed) {
+                showToast("Enter a prompt or select some tags first");
+                return;
+            }
+            document.getElementById('promptInput').setAttribute('data-composed', composed);
+            executeBatchGeneration(composed);
+        }
+
+        async function saveAllToCloud() {
+            if (batchResults.length === 0) {
+                showToast('Nothing to save');
+                return;
+            }
+            let saved = 0;
+            for (const result of batchResults) {
+                if (window.saveGeneration) {
+                    const { error } = await window.saveGeneration(
+                        result.imageUrl, result.prompt, result.negative,
+                        result.preset, result.width, result.height, result.seed
+                    );
+                    if (!error) saved++;
+                }
+            }
+            showToast(saved + ' image' + (saved !== 1 ? 's' : '') + ' saved to cloud');
+        }
+
+        function downloadAllImages() {
+            batchResults.forEach((result, i) => {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = result.imageUrl;
+                    a.download = 'zen-studio-' + Date.now() + '-' + i + '.jpg';
+                    a.target = '_blank';
+                    a.click();
+                }, i * 300);
+            });
+        }
+
+        async function saveCurrentAsTemplate() {
+            const prompt = document.getElementById('promptInput').value.trim();
+            const tagCount = getActiveTagCount();
+            if (!prompt && tagCount === 0) { showToast('Enter a prompt or select tags first'); return; }
+            const name = (prompt || Object.values(chosenTags).filter(v => v).join(' ').slice(0, 30)) || 'Untitled Template';
+            const negative = document.getElementById('negativePrompt') ? document.getElementById('negativePrompt').value.trim() : '';
+            if (window.savePromptTemplate) {
+                const { error } = await window.savePromptTemplate(name, prompt, negative, chosenPreset, JSON.stringify(chosenTags));
+                if (error) { showToast('Could not save template'); return; }
+                showToast('Template saved');
+                loadTemplateList();
+            }
+        }
+
+        async function loadTemplateList() {
+            const list = document.getElementById('templateList');
+            if (!list || !window.getPromptTemplates) return;
+            const { data, error } = await window.getPromptTemplates();
+            if (error || !data || data.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">No saved templates yet</p>';
+                return;
+            }
+            list.innerHTML = data.map(t => `
+                <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/50 border border-slate-800 hover:border-purple-500/20 transition group">
+                    <button onclick="loadTemplate('${t.id}')" class="flex-1 text-left text-xs text-slate-300 truncate" title="${(t.prompt_text||'').replace(/'/g, '&#39;').replace(/"/g, '&quot;')}">
+                        <i class="fa-solid fa-bookmark text-purple-400/60 mr-1"></i>${t.name}
+                    </button>
+                    <div class="flex items-center gap-1.5 ml-2">
+                        <button onclick="toggleTemplateShare('${t.id}', ${t.is_public})" class="text-xs ${t.is_public ? 'text-emerald-400' : 'text-slate-500'} hover:text-emerald-400 transition" title="${t.is_public ? 'Shared to gallery' : 'Share to gallery'}">
+                            <i class="fa-solid fa-${t.is_public ? 'globe' : 'lock'}"></i>
+                        </button>
+                        <button onclick="deleteTemplate('${t.id}')" class="text-red-400/40 hover:text-red-400 text-xs opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>
+            `).join('');
+            window._templates = data;
+        }
+
+        function loadTemplate(id) {
+            const t = (window._templates || []).find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('promptInput').value = t.prompt_text;
+            if (t.negative_prompt && document.getElementById('negativePrompt')) {
+                document.getElementById('negativePrompt').value = t.negative_prompt;
+            }
+            if (t.preset) selectPreset(t.preset);
+            if (t.tags_json) {
+                try {
+                    const tags = JSON.parse(t.tags_json);
+                    Object.keys(tags).forEach(cat => {
+                        chosenTags[cat] = tags[cat] || '';
+                        if (tags[cat]) {
+                            const btn = document.querySelector(`[onclick="togglePill(this, '${cat}')"][data-val="${tags[cat]}"]`);
+                            if (btn) { btn.parentElement.querySelectorAll('.option-pill').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+                        }
+                    });
+                } catch(e) {}
+            }
+            showToast('Template loaded');
+        }
+
+        async function deleteTemplate(id) {
+            if (!window.deletePromptTemplate) return;
+            const { error } = await window.deletePromptTemplate(id);
+            if (!error) { showToast('Template deleted'); loadTemplateList(); }
+        }
+
+        async function toggleTemplateShare(id, currentVal) {
+            if (!window.toggleTemplatePublic) return;
+            const { error } = await window.toggleTemplatePublic(id, currentVal);
+            if (!error) { showToast(currentVal ? 'Template is now private' : 'Template shared to gallery'); loadTemplateList(); }
+            else showToast('Could not update template');
+        }
+
+        async function loadHistoryList() {
+            const list = document.getElementById('historyList');
+            if (!list || !window.getRecentGenerations) return;
+            const { data, error } = await window.getRecentGenerations(8);
+            if (error || !data || data.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">No recent prompts</p>';
+                return;
+            }
+            const seen = new Set();
+            const unique = data.filter(g => {
+                if (seen.has(g.prompt)) return false;
+                seen.add(g.prompt);
+                return true;
+            }).slice(0, 6);
+            list.innerHTML = unique.map(g => `
+                <button onclick="useHistoryPrompt('${(g.prompt||'').replace(/'/g, "\\'").slice(0,100)}')" class="w-full text-left p-2 rounded-lg bg-slate-900/50 border border-slate-800 hover:border-purple-500/20 transition text-xs text-slate-300 truncate" title="${(g.prompt||'').replace(/'/g, '&#39;').replace(/"/g, '&quot;')}">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-500 mr-1"></i>${(g.prompt||'').slice(0,50)}
+                </button>
+            `).join('');
+        }
+
+        function useHistoryPrompt(prompt) {
+            document.getElementById('promptInput').value = prompt;
+            document.getElementById('promptInput').focus();
+            showToast('Prompt loaded — tweak and render');
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('template_id')) {
+            const tplId = urlParams.get('template_id');
+            window.addEventListener('DOMContentLoaded', async () => {
+                if (!window.getPromptTemplates) return;
+                const { data, error } = await window.getPromptTemplates();
+                if (error || !data) return;
+                const t = data.find(x => x.id === tplId);
+                if (!t) { showToast('Template not found'); return; }
+                document.getElementById('promptInput').value = t.prompt_text || '';
+                if (t.negative_prompt) document.getElementById('negativePrompt').value = t.negative_prompt;
+                if (t.preset) selectPreset(t.preset);
+                if (t.tags_json) {
+                    try {
+                        const tags = typeof t.tags_json === 'string' ? JSON.parse(t.tags_json) : t.tags_json;
+                        Object.entries(tags).forEach(([cat, val]) => {
+                            if (!val) return;
+                            document.querySelectorAll(`[onclick*="'${cat}'"]`).forEach(btn => {
+                                if (btn.dataset.val === val) {
+                                    if (!btn.classList.contains('pill-active')) togglePill(btn, cat);
+                                }
+                            });
+                        });
+                    } catch(e) {}
+                }
+                updatePromptPreview();
+                showToast('Template loaded — tweak and render');
+            });
+        }
+        if (urlParams.has('prompt')) {
+            const p = urlParams.get('prompt');
+            const neg = urlParams.get('negative') || '';
+            const preset = urlParams.get('preset') || '';
+            const w = urlParams.get('w') || '512';
+            const h = urlParams.get('h') || '512';
+            const seedParam = urlParams.get('seed') || '';
+            const reroll = urlParams.get('reroll') === '1';
+            window.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('promptInput').value = p;
+                if (neg) document.getElementById('negativePrompt').value = neg;
+                if (preset) selectPreset(preset);
+                const dim = document.getElementById('dimensionSelector');
+                if (dim) dim.value = w + 'x' + h;
+                if (seedParam && !reroll) {
+                    lockedSeed = parseInt(seedParam);
+                    const btn = document.getElementById('seedLockBtn');
+                    if (btn) { btn.innerHTML = '<i class="fa-solid fa-lock"></i> Locked'; btn.classList.add('text-amber-400'); }
+                }
+                if (reroll) {
+                    const composed = p;
+                    document.getElementById('promptInput').setAttribute('data-composed', composed);
+                    executeBatchGeneration(composed);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

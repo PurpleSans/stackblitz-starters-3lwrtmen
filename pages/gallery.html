@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Gallery Archive</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from '../js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Studio Archive</h1>
+                <p class="text-slate-400 text-sm mt-1">Your cloud-saved creations, organized and accessible anywhere.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="openNewCollectionModal()" class="px-3 py-2.5 bg-purple-600/20 border border-purple-500/30 hover:bg-purple-600/30 text-purple-400 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-plus"></i> New Collection
+                </button>
+            </div>
+        </header>
+
+        <div class="flex gap-2 mb-6 border-b border-slate-800 pb-3">
+            <button onclick="switchTab('all')" id="tab-all" class="tab-btn px-4 py-2 text-xs font-semibold rounded-lg transition bg-purple-600/20 text-purple-400 border border-purple-500/30">
+                <i class="fa-solid fa-images mr-1"></i> All Images
+            </button>
+            <button onclick="switchTab('collections')" id="tab-collections" class="tab-btn px-4 py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-folder-open mr-1"></i> Collections
+            </button>
+            <button onclick="switchTab('favorites')" id="tab-favorites" class="tab-btn px-4 py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-star mr-1"></i> Favorites
+            </button>
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-4 py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-clock-rotate-left mr-1"></i> History
+            </button>
+            <button onclick="switchTab('templates')" id="tab-templates" class="tab-btn px-4 py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-book-bookmark mr-1"></i> Templates
+            </button>
+        </div>
+
+        <div id="statsBar" class="flex gap-3 mb-6 flex-wrap"></div>
+
+        <div id="filterRow" class="flex gap-2 mb-4 flex-wrap">
+            <select id="galleryFilter" onchange="loadGalleryGrid()" class="p-2.5 text-xs rounded-xl glass-input text-slate-200 cursor-pointer bg-[#1c202b]">
+                <option value="all">All Styles</option>
+                <option value="anime">Anime</option>
+                <option value="realism">Realism</option>
+                <option value="cyberpunk">Cyberpunk</option>
+                <option value="none">Raw / No Preset</option>
+            </select>
+        </div>
+
+        <div id="loadingState" class="text-center py-20 text-slate-500">
+            <div class="w-8 h-8 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin mx-auto mb-3"></div>
+            <p class="text-sm">Loading your gallery...</p>
+        </div>
+
+        <section id="galleryGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 hidden"></section>
+
+        <div id="collectionsView" class="hidden">
+            <div id="collectionsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="collectionDetailView" class="hidden">
+                <button onclick="showCollectionsList()" class="mb-4 text-xs text-purple-400 hover:underline flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Collections
+                </button>
+                <h2 id="collectionDetailName" class="text-xl font-bold mb-4"></h2>
+                <div id="collectionDetailGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+            </div>
+        </div>
+
+        <div id="historyView" class="hidden">
+            <p class="text-xs text-slate-500 mb-4">A timeline of your recent generations, grouped by day.</p>
+            <div id="historyTimeline" class="space-y-6"></div>
+            <div id="historyEmpty" class="hidden text-center py-20 text-slate-500">
+                <i class="fa-solid fa-clock-rotate-left text-5xl mb-3 block text-slate-700"></i>
+                <p class="text-sm font-medium">No generation history yet.</p>
+                <a href="./image.html" class="mt-3 inline-block text-xs text-purple-400 hover:underline">Go create something →</a>
+            </div>
+        </div>
+
+        <div id="templatesView" class="hidden">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex gap-2">
+                    <button onclick="switchTemplateScope('mine')" id="tplScopeMine" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-600/20 text-purple-400 border border-purple-500/30 transition">My Templates</button>
+                    <button onclick="switchTemplateScope('community')" id="tplScopeCommunity" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition">Community</button>
+                </div>
+            </div>
+            <div id="templatesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="templatesEmpty" class="hidden text-center py-20 text-slate-500">
+                <i class="fa-solid fa-book-bookmark text-5xl mb-3 block text-slate-700"></i>
+                <p class="text-sm font-medium" id="templatesEmptyText">No templates yet.</p>
+                <a href="./image.html" class="mt-3 inline-block text-xs text-purple-400 hover:underline">Create and save a template →</a>
+            </div>
+        </div>
+
+        <div id="emptyState" class="hidden text-center py-20 text-slate-500">
+            <i class="fa-solid fa-folder-open text-5xl mb-3 block text-slate-700"></i>
+            <p class="text-sm font-medium" id="emptyStateText">No images match this filter selection.</p>
+            <a href="./image.html" class="mt-3 inline-block text-xs text-purple-400 hover:underline">Go create something →</a>
+        </div>
+    </main>
+
+    <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 lightbox flex items-center justify-center p-4" onclick="closeLightbox()">
+        <button class="absolute top-4 right-4 text-slate-400 hover:text-white text-2xl" onclick="closeLightbox()">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="max-w-3xl max-h-[85vh] flex flex-col items-center gap-4" onclick="event.stopPropagation()">
+            <img id="lightboxImage" class="max-w-full max-h-[70vh] rounded-xl object-contain" src="">
+            <div class="text-center space-y-2">
+                <p id="lightboxPrompt" class="text-sm text-slate-300 max-w-xl"></p>
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <a id="lightboxDownload" href="#" download target="_blank" class="px-3 py-2 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-download"></i> Download
+                    </a>
+                    <button id="lightboxFav" onclick="toggleFavoriteLightbox()" class="px-3 py-2 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-star"></i> Favorite
+                    </button>
+                    <button id="lightboxVariations" onclick="rerollFromLightbox()" class="px-3 py-2 bg-purple-600/20 border border-purple-500/30 hover:bg-purple-600/30 text-purple-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-shuffle"></i> Variations
+                    </button>
+                    <button id="lightboxShare" onclick="toggleShareLightbox()" class="px-3 py-2 bg-blue-600/20 border border-blue-500/30 hover:bg-blue-600/30 text-blue-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-share-nodes"></i> Share
+                    </button>
+                    <button id="lightboxAddToCollection" onclick="openAddToCollectionModal()" class="px-3 py-2 bg-emerald-600/20 border border-emerald-500/30 hover:bg-emerald-600/30 text-emerald-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-folder-plus"></i> Add to Collection
+                    </button>
+                    <button id="lightboxDelete" onclick="deleteImageLightbox()" class="px-3 py-2 bg-red-950/30 border border-red-900/50 hover:bg-red-950/50 text-red-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-trash-can"></i> Delete
+                    </button>
+                </div>
+                <div id="shareLinkContainer" class="hidden mt-2">
+                    <div class="flex items-center gap-2">
+                        <input id="shareLinkInput" type="text" readonly class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-3 py-2 w-80" onclick="this.select()">
+                        <button onclick="copyShareLink()" class="px-3 py-2 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="newCollectionModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeNewCollectionModal()">
+        <div class="panel-bg rounded-2xl p-6 w-full max-w-md space-y-4" onclick="event.stopPropagation()">
+            <h3 class="text-lg font-bold">New Collection</h3>
+            <div class="space-y-3">
+                <input id="newCollectionName" type="text" placeholder="Collection name (e.g. Cyber Art)" class="w-full p-3 text-sm rounded-xl glass-input text-slate-200">
+                <textarea id="newCollectionDesc" placeholder="Optional description" rows="2" class="w-full p-3 text-sm rounded-xl glass-input text-slate-200"></textarea>
+            </div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeNewCollectionModal()" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Cancel</button>
+                <button onclick="createCollectionFromModal()" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold rounded-xl transition">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addToCollectionModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeAddToCollectionModal()">
+        <div class="panel-bg rounded-2xl p-6 w-full max-w-md space-y-4" onclick="event.stopPropagation()">
+            <h3 class="text-lg font-bold">Add to Collection</h3>
+            <div id="collectionPickerList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeAddToCollectionModal()" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../components/sidebar.js"></script>
+    <script type="module">
+        import {
+            getGenerations, getGenerationStats, toggleFavorite, deleteGeneration,
+            getCollections, createCollection, deleteCollection, addToCollection,
+            getCollectionItems, getCollectionIdsForGeneration,
+            createShareLink, revokeShareLink,
+            getPromptTemplates, getPublicTemplates, toggleTemplatePublic, deletePromptTemplate
+        } from '../js/supabase-client.js';
+
+        let allGenerations = [];
+        let allCollections = [];
+        let currentLightboxId = null;
+        let currentTab = 'all';
+
+        document.addEventListener('DOMContentLoaded', () => { init(); });
+
+        async function init() {
+            await loadGalleryGrid();
+            await loadCollections();
+        }
+
+        window.switchTab = function(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-600/20', 'text-purple-400', 'border', 'border-purple-500/30');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById('tab-' + tab);
+            activeBtn.classList.add('bg-purple-600/20', 'text-purple-400', 'border', 'border-purple-500/30');
+            activeBtn.classList.remove('text-slate-400');
+
+            const galleryGrid = document.getElementById('galleryGrid');
+            const collectionsView = document.getElementById('collectionsView');
+            const filterRow = document.getElementById('filterRow');
+            const historyView = document.getElementById('historyView');
+            const templatesView = document.getElementById('templatesView');
+            const statsBar = document.getElementById('statsBar');
+
+            galleryGrid.classList.add('hidden');
+            collectionsView.classList.add('hidden');
+            historyView.classList.add('hidden');
+            templatesView.classList.add('hidden');
+            filterRow.classList.add('hidden');
+            statsBar.classList.remove('hidden');
+
+            if (tab === 'collections') {
+                collectionsView.classList.remove('hidden');
+                filterRow.classList.add('hidden');
+                showCollectionsList();
+            } else if (tab === 'history') {
+                historyView.classList.remove('hidden');
+                filterRow.classList.add('hidden');
+                statsBar.classList.add('hidden');
+                loadHistory();
+            } else if (tab === 'templates') {
+                templatesView.classList.remove('hidden');
+                filterRow.classList.add('hidden');
+                statsBar.classList.add('hidden');
+                loadTemplatesView();
+            } else {
+                galleryGrid.classList.remove('hidden');
+                filterRow.classList.remove('hidden');
+                if (tab === 'favorites') {
+                    document.getElementById('galleryFilter').value = 'favorites';
+                } else {
+                    const fv = document.getElementById('galleryFilter').value;
+                    if (fv === 'favorites') document.getElementById('galleryFilter').value = 'all';
+                }
+                loadGalleryGrid();
+            }
+        };
+
+        async function loadGalleryGrid() {
+            const filterValue = document.getElementById('galleryFilter').value;
+            const gridContainer = document.getElementById('galleryGrid');
+            const placeholder = document.getElementById('emptyState');
+            const loadingState = document.getElementById('loadingState');
+            const statsBar = document.getElementById('statsBar');
+
+            loadingState.classList.remove('hidden');
+            gridContainer.classList.add('hidden');
+            placeholder.classList.add('hidden');
+
+            const { data, error } = await getGenerations(filterValue, 200);
+            const { data: statsData, error: statsError } = await getGenerationStats();
+
+            if (error || statsError) {
+                loadingState.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                document.getElementById('emptyStateText').textContent = 'Could not load gallery. Please sign in and try again.';
+                return;
+            }
+
+            allGenerations = data || [];
+            loadingState.classList.add('hidden');
+
+            const total = (statsData || []).length;
+            const favCount = (statsData || []).filter(g => g.is_favorite).length;
+            const styleCount = new Set((statsData || []).map(g => g.preset)).size;
+
+            statsBar.innerHTML = `
+                <div class="panel-bg px-4 py-2.5 rounded-xl">
+                    <span class="text-2xl font-bold text-purple-400">${total}</span>
+                    <span class="text-xs text-slate-400 ml-1">Total Images</span>
+                </div>
+                <div class="panel-bg px-4 py-2.5 rounded-xl">
+                    <span class="text-2xl font-bold text-amber-400">${favCount}</span>
+                    <span class="text-xs text-slate-400 ml-1">Favorites</span>
+                </div>
+                <div class="panel-bg px-4 py-2.5 rounded-xl">
+                    <span class="text-2xl font-bold text-emerald-400">${allCollections.length}</span>
+                    <span class="text-xs text-slate-400 ml-1">Collections</span>
+                </div>
+                <div class="panel-bg px-4 py-2.5 rounded-xl">
+                    <span class="text-2xl font-bold text-blue-400">${styleCount}</span>
+                    <span class="text-xs text-slate-400 ml-1">Styles Used</span>
+                </div>
+            `;
+
+            if(allGenerations.length === 0) {
+                placeholder.classList.remove('hidden');
+                document.getElementById('emptyStateText').textContent = 'No images match this filter selection.';
+                return;
+            }
+
+            gridContainer.classList.remove('hidden');
+            gridContainer.innerHTML = allGenerations.map(item => renderGalleryCard(item)).join('');
+        }
+
+        function renderGalleryCard(item) {
+            const isFav = item.is_favorite;
+            const isShared = !!item.share_id;
+            const date = new Date(item.created_at).toLocaleDateString();
+            const safePrompt = (item.prompt || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return `
+            <div class="gallery-card panel-bg rounded-xl overflow-hidden shadow-lg relative group cursor-pointer" onclick="openLightbox('${item.id}')">
+                <div class="relative overflow-hidden aspect-square">
+                    <img src="${item.image_url}" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect fill=%22%231c202b%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%22100%22 y=%22105%22 font-size=%2214%22 fill=%22%2364748b%22 text-anchor=%22middle%22%3EFailed to load%3C/text%3E%3C/svg%3E'">
+                    <div class="absolute top-2 right-2 flex gap-1">
+                        ${isShared ? '<span class="px-1.5 py-0.5 bg-blue-600/80 text-white text-[9px] font-bold rounded"><i class="fa-solid fa-share-nodes"></i></span>' : ''}
+                        <button onclick="event.stopPropagation(); toggleFavorite('${item.id}', ${isFav})" class="p-1.5 bg-slate-900/70 rounded-lg text-sm ${isFav ? 'text-amber-400' : 'text-slate-400'} hover:text-amber-400 transition">
+                            <i class="fa-solid fa-star"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-900/90 border-t border-slate-800">
+                    <p class="text-xs text-slate-300 font-medium truncate" title="${safePrompt}">${item.prompt || 'Untitled'}</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <span class="text-[10px] text-purple-400 font-bold uppercase tracking-wider">${item.preset || 'raw'}</span>
+                        <span class="text-[10px] text-slate-500">${date}</span>
+                    </div>
+                    <div class="flex gap-1.5 mt-2">
+                        <a href="${item.image_url}" download target="_blank" onclick="event.stopPropagation()" class="flex-1 text-center bg-purple-600/20 border border-purple-500/30 text-purple-300 text-[11px] font-semibold py-1.5 rounded hover:bg-purple-600 hover:text-white transition">
+                            <i class="fa-solid fa-download"></i>
+                        </a>
+                        <button onclick="event.stopPropagation(); rerollFromGallery('${item.id}')" class="px-2.5 bg-purple-600/20 border border-purple-500/30 text-purple-300 text-[11px] font-semibold py-1.5 rounded hover:bg-purple-600 hover:text-white transition" title="Create variations">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); copyPromptText('${safePrompt}')" class="px-2.5 bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold py-1.5 rounded hover:bg-slate-700 transition" title="Copy prompt">
+                            <i class="fa-solid fa-copy"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteImageById('${item.id}')" class="px-2.5 bg-red-950/30 border border-red-900/40 text-red-400 text-[11px] font-semibold py-1.5 rounded hover:bg-red-950/50 transition" title="Delete">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        // --- Collections ---
+
+        async function loadCollections() {
+            const { data, error } = await getCollections();
+            if (error) return;
+            allCollections = data || [];
+        }
+
+        window.showCollectionsList = async function() {
+            const listView = document.getElementById('collectionsList');
+            const detailView = document.getElementById('collectionDetailView');
+            detailView.classList.add('hidden');
+            listView.classList.remove('hidden');
+
+            if (allCollections.length === 0) {
+                listView.innerHTML = `
+                    <div class="col-span-full text-center py-20 text-slate-500">
+                        <i class="fa-solid fa-folder-open text-5xl mb-3 block text-slate-700"></i>
+                        <p class="text-sm font-medium">No collections yet.</p>
+                        <button onclick="openNewCollectionModal()" class="mt-3 text-xs text-purple-400 hover:underline">Create your first collection →</button>
+                    </div>
+                `;
+                return;
+            }
+
+            listView.innerHTML = allCollections.map(col => {
+                return `
+                <div class="panel-bg rounded-xl p-4 cursor-pointer hover:border-purple-500/30 transition" onclick="viewCollection('${col.id}')">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h3 class="font-bold text-sm">${col.name}</h3>
+                            ${col.description ? `<p class="text-xs text-slate-400 mt-1">${col.description}</p>` : ''}
+                            <p class="text-[10px] text-slate-500 mt-2">Created ${new Date(col.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <button onclick="event.stopPropagation(); deleteCollectionById('${col.id}')" class="text-red-400/60 hover:text-red-400 text-xs"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        window.viewCollection = async function(colId) {
+            const col = allCollections.find(c => c.id === colId);
+            if (!col) return;
+
+            document.getElementById('collectionsList').classList.add('hidden');
+            const detailView = document.getElementById('collectionDetailView');
+            detailView.classList.remove('hidden');
+            document.getElementById('collectionDetailName').textContent = col.name;
+
+            const { data, error } = await getCollectionItems(colId);
+            const grid = document.getElementById('collectionDetailGrid');
+
+            if (error || !data || data.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-500 text-sm">No images in this collection yet.</div>';
+                return;
+            }
+
+            grid.innerHTML = data.map(item => {
+                const gen = item.generations;
+                if (!gen) return '';
+                return renderGalleryCard({ ...gen, _inCollection: colId });
+            }).join('');
+        };
+
+        window.openNewCollectionModal = function() {
+            document.getElementById('newCollectionModal').classList.remove('hidden');
+            document.getElementById('newCollectionName').focus();
+        };
+
+        window.closeNewCollectionModal = function() {
+            document.getElementById('newCollectionModal').classList.add('hidden');
+            document.getElementById('newCollectionName').value = '';
+            document.getElementById('newCollectionDesc').value = '';
+        };
+
+        window.createCollectionFromModal = async function() {
+            const name = document.getElementById('newCollectionName').value.trim();
+            const desc = document.getElementById('newCollectionDesc').value.trim();
+            if (!name) { showToast('Please enter a name'); return; }
+            const { data, error } = await createCollection(name, desc);
+            if (error) { showToast('Could not create collection'); return; }
+            allCollections.unshift(data);
+            closeNewCollectionModal();
+            showToast('Collection created');
+            showCollectionsList();
+        };
+
+        window.deleteCollectionById = async function(id) {
+            if (!confirm('Delete this collection? Images will not be deleted.')) return;
+            const { error } = await deleteCollection(id);
+            if (!error) {
+                allCollections = allCollections.filter(c => c.id !== id);
+                showCollectionsList();
+            }
+        };
+
+        window.openAddToCollectionModal = async function() {
+            if (!currentLightboxId) return;
+            const modal = document.getElementById('addToCollectionModal');
+            const list = document.getElementById('collectionPickerList');
+            modal.classList.remove('hidden');
+
+            if (allCollections.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No collections yet. Create one first.</p>';
+                return;
+            }
+
+            const { data: existing } = await getCollectionIdsForGeneration(currentLightboxId);
+            const existingIds = new Set((existing || []).map(c => c.collection_id));
+
+            list.innerHTML = allCollections.map(col => {
+                const isIn = existingIds.has(col.id);
+                return `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/50 border border-slate-800">
+                    <span class="text-sm text-slate-200">${col.name}</span>
+                    <button onclick="toggleCollectionMembership('${col.id}', '${currentLightboxId}')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition ${isIn ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200'}">
+                        ${isIn ? '<i class="fa-solid fa-check"></i> In' : 'Add'}
+                    </button>
+                </div>
+                `;
+            }).join('');
+        };
+
+        window.toggleCollectionMembership = async function(colId, genId) {
+            const { data: existing } = await getCollectionIdsForGeneration(genId);
+            const isIn = (existing || []).some(c => c.collection_id === colId);
+            if (isIn) {
+                await removeFromCollection(colId, genId);
+            } else {
+                await addToCollection(colId, genId);
+            }
+            openAddToCollectionModal();
+        };
+
+        window.closeAddToCollectionModal = function() {
+            document.getElementById('addToCollectionModal').classList.add('hidden');
+        };
+
+        // --- Sharing ---
+
+        window.toggleShareLightbox = async function() {
+            if (!currentLightboxId) return;
+            const item = allGenerations.find(r => r.id === currentLightboxId);
+            if (!item) return;
+
+            const container = document.getElementById('shareLinkContainer');
+            if (item.share_id) {
+                const { data, error } = await revokeShareLink(currentLightboxId);
+                if (!error) {
+                    item.share_id = null;
+                    container.classList.add('hidden');
+                    showToast('Share link revoked');
+                }
+            } else {
+                const { data, error } = await createShareLink(currentLightboxId);
+                if (error) { showToast('Could not create share link'); return; }
+                item.share_id = data.share_id;
+                const url = window.location.origin + '/pages/shared.html?share=' + data.share_id;
+                document.getElementById('shareLinkInput').value = url;
+                container.classList.remove('hidden');
+                showToast('Share link created');
+            }
+        };
+
+        window.copyShareLink = function() {
+            const input = document.getElementById('shareLinkInput');
+            input.select();
+            navigator.clipboard.writeText(input.value).then(() => showToast('Link copied')).catch(() => showToast('Copy failed'));
+        };
+
+        // --- Variations ---
+
+        window.rerollFromGallery = function(genId) {
+            const item = allGenerations.find(r => r.id === genId);
+            if (!item) return;
+            const params = new URLSearchParams({
+                prompt: item.prompt || '',
+                negative: item.negative_prompt || '',
+                preset: item.preset || '',
+                w: item.width || 512,
+                h: item.height || 512,
+                seed: item.seed || '',
+                reroll: '1'
+            });
+            window.location.href = './image.html?' + params.toString();
+        };
+
+        window.rerollFromLightbox = function() {
+            if (currentLightboxId) rerollFromGallery(currentLightboxId);
+        };
+
+        // --- Lightbox ---
+
+        window.openLightbox = function(id) {
+            const item = allGenerations.find(r => r.id === id);
+            if (!item) return;
+            currentLightboxId = id;
+
+            document.getElementById('lightboxImage').src = item.image_url;
+            document.getElementById('lightboxPrompt').innerText = item.prompt || 'Untitled';
+            document.getElementById('lightboxDownload').href = item.image_url;
+
+            const favBtn = document.getElementById('lightboxFav');
+            if (item.is_favorite) {
+                favBtn.classList.add('text-amber-400');
+                favBtn.innerHTML = '<i class="fa-solid fa-star"></i> Favorited';
+            } else {
+                favBtn.classList.remove('text-amber-400');
+                favBtn.innerHTML = '<i class="fa-solid fa-star"></i> Favorite';
+            }
+
+            const shareContainer = document.getElementById('shareLinkContainer');
+            if (item.share_id) {
+                const url = window.location.origin + '/pages/shared.html?share=' + item.share_id;
+                document.getElementById('shareLinkInput').value = url;
+                shareContainer.classList.remove('hidden');
+            } else {
+                shareContainer.classList.add('hidden');
+            }
+
+            document.getElementById('lightboxModal').classList.remove('hidden');
+        };
+
+        window.closeLightbox = function() {
+            document.getElementById('lightboxModal').classList.add('hidden');
+            document.getElementById('shareLinkContainer').classList.add('hidden');
+            currentLightboxId = null;
+        };
+
+        window.toggleFavorite = async function(id, currentFav) {
+            const { error } = await toggleFavorite(id, currentFav);
+            if (!error) {
+                const item = allGenerations.find(r => r.id === id);
+                if (item) item.is_favorite = !item.is_favorite;
+                loadGalleryGrid();
+            }
+        };
+
+        window.toggleFavoriteLightbox = async function() {
+            if (!currentLightboxId) return;
+            const item = allGenerations.find(r => r.id === currentLightboxId);
+            if (!item) return;
+            const { error } = await toggleFavorite(currentLightboxId, item.is_favorite);
+            if (!error) {
+                item.is_favorite = !item.is_favorite;
+                await loadGalleryGrid();
+                openLightbox(currentLightboxId);
+            }
+        };
+
+        window.deleteImageById = async function(id) {
+            if (!confirm('Delete this image from your cloud gallery?')) return;
+            const { error } = await deleteGeneration(id);
+            if (!error) loadGalleryGrid();
+        };
+
+        window.deleteImageLightbox = function() {
+            if (!currentLightboxId) return;
+            closeLightbox();
+            deleteImageById(currentLightboxId);
+        };
+
+        window.copyPromptText = function(prompt) {
+            navigator.clipboard.writeText(prompt).then(() => showToast('Prompt copied')).catch(() => showToast('Could not copy'));
+        };
+
+        // --- History Timeline ---
+        let templateScope = 'mine';
+
+        async function loadHistory() {
+            const timeline = document.getElementById('historyTimeline');
+            const empty = document.getElementById('historyEmpty');
+            if (!allGenerations.length) {
+                const { data } = await getGenerations();
+                if (data) allGenerations = data;
+            }
+            if (!allGenerations.length) {
+                timeline.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            const groups = {};
+            allGenerations.forEach(g => {
+                const d = new Date(g.created_at);
+                const key = d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(g);
+            });
+            timeline.innerHTML = Object.entries(groups).map(([day, items]) => `
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-3 h-3 rounded-full bg-purple-500"></div>
+                        <h3 class="text-sm font-semibold text-slate-300">${day}</h3>
+                        <span class="text-xs text-slate-600">${items.length} image${items.length > 1 ? 's' : ''}</span>
+                        <div class="flex-1 h-px bg-slate-800"></div>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 pl-6">
+                        ${items.map(g => `
+                            <div class="relative group cursor-pointer" onclick="openLightbox('${g.id}')">
+                                <img src="${g.image_url}" class="w-full aspect-square object-cover rounded-lg" onerror="this.style.display='none'">
+                                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 to-transparent opacity-0 group-hover:opacity-100 transition rounded-lg flex items-end p-1.5">
+                                    <span class="text-[9px] text-slate-400 truncate w-full">${g.preset || ''}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadTemplatesView() {
+            templateScope = 'mine';
+            await fetchAndRenderTemplates();
+        }
+
+        window.switchTemplateScope = async function(scope) {
+            templateScope = scope;
+            document.getElementById('tplScopeMine').classList.remove('bg-purple-600/20', 'text-purple-400', 'border', 'border-purple-500/30');
+            document.getElementById('tplScopeMine').classList.add('text-slate-400');
+            document.getElementById('tplScopeCommunity').classList.remove('bg-purple-600/20', 'text-purple-400', 'border', 'border-purple-500/30');
+            document.getElementById('tplScopeCommunity').classList.add('text-slate-400');
+            const btn = document.getElementById('tplScope' + (scope === 'mine' ? 'Mine' : 'Community'));
+            btn.classList.add('bg-purple-600/20', 'text-purple-400', 'border', 'border-purple-500/30');
+            btn.classList.remove('text-slate-400');
+            await fetchAndRenderTemplates();
+        };
+
+        async function fetchAndRenderTemplates() {
+            const grid = document.getElementById('templatesGrid');
+            const empty = document.getElementById('templatesEmpty');
+            const emptyText = document.getElementById('templatesEmptyText');
+            grid.innerHTML = '';
+            let data, error;
+            if (templateScope === 'mine') {
+                ({ data, error } = await getPromptTemplates());
+            } else {
+                ({ data, error } = await getPublicTemplates());
+            }
+            if (error || !data || data.length === 0) {
+                empty.classList.remove('hidden');
+                emptyText.textContent = templateScope === 'mine' ? 'No templates saved yet.' : 'No community templates available.';
+                return;
+            }
+            empty.classList.add('hidden');
+            grid.innerHTML = data.map(t => {
+                const tags = t.tags_json ? (typeof t.tags_json === 'string' ? JSON.parse(t.tags_json) : t.tags_json) : {};
+                const tagCount = Object.values(tags).filter(v => v).length;
+                const isOwn = templateScope === 'mine';
+                return `
+                    <div class="panel-bg rounded-xl p-4 hover:border-purple-500/30 transition flex flex-col gap-3">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-sm font-bold text-slate-200 truncate">${t.name}</h4>
+                                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                    ${t.preset ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-600/20 text-purple-400 border border-purple-500/20">${t.preset}</span>` : ''}
+                                    ${tagCount > 0 ? `<span class="text-[10px] text-slate-500"><i class="fa-solid fa-tags mr-0.5"></i>${tagCount} tags</span>` : ''}
+                                    ${t.is_public ? `<span class="text-[10px] text-emerald-400"><i class="fa-solid fa-globe mr-0.5"></i>Shared</span>` : ''}
+                                </div>
+                            </div>
+                            ${isOwn ? `
+                                <button onclick="toggleShareFromGallery('${t.id}', ${t.is_public})" class="text-xs ${t.is_public ? 'text-emerald-400' : 'text-slate-500'} hover:text-emerald-400 transition" title="${t.is_public ? 'Make private' : 'Share to community'}">
+                                    <i class="fa-solid fa-${t.is_public ? 'globe' : 'lock'}"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${(t.prompt_text || '').replace(/</g, '&lt;')}</p>
+                        ${t.negative_prompt ? `<p class="text-[10px] text-red-400/60 line-clamp-1">Neg: ${(t.negative_prompt || '').replace(/</g, '&lt;')}</p>` : ''}
+                        <div class="flex gap-2 mt-auto">
+                            <button onclick="applyTemplateFromGallery('${t.id}')" class="flex-1 text-xs font-semibold py-1.5 rounded-lg bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 border border-purple-500/30 transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Use Template
+                            </button>
+                            ${isOwn ? `<button onclick="deleteTemplateFromGallery('${t.id}')" class="text-xs text-red-400/40 hover:text-red-400 px-2 transition"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            window._templateData = data;
+        }
+
+        window.toggleShareFromGallery = async function(id, currentVal) {
+            const { error } = await toggleTemplatePublic(id, currentVal);
+            if (!error) { showToast(currentVal ? 'Template is now private' : 'Template shared to community'); fetchAndRenderTemplates(); }
+            else showToast('Could not update template');
+        };
+
+        window.deleteTemplateFromGallery = async function(id) {
+            if (!confirm('Delete this template?')) return;
+            const { error } = await deletePromptTemplate(id);
+            if (!error) { showToast('Template deleted'); fetchAndRenderTemplates(); }
+        };
+
+        window.applyTemplateFromGallery = function(id) {
+            const t = (window._templateData || []).find(x => x.id === id);
+            if (!t) return;
+            const params = new URLSearchParams();
+            params.set('template_id', id);
+            window.location.href = './image.html?' + params.toString();
+        };
+
+        function showToast(message) {
+            let toast = document.getElementById('toastContainer');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'toastContainer';
+                toast.className = 'fixed top-6 right-6 z-[100] space-y-2';
+                document.body.appendChild(toast);
+            }
+            const el = document.createElement('div');
+            el.className = 'toast bg-slate-800 border border-slate-600 text-slate-100 text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg';
+            el.innerText = message;
+            toast.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(100%)'; setTimeout(() => el.remove(), 300); }, 2500);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeLightbox();
+                closeNewCollectionModal();
+                closeAddToCollectionModal();
+            }
+        });
+    </script>
+</body>
+</html>

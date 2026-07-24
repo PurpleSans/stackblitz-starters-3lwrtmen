@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Body Editor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="../styles.css">
+    <style>
+        .target-marker {
+            position: absolute; width: 26px; height: 26px;
+            border: 2px dashed #a855f7; border-radius: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(168, 85, 247, 0.15);
+            pointer-events: none; display: none;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.3);
+        }
+        .target-ring {
+            position: absolute; border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 50%; transform: translate(-50%, -50%);
+            pointer-events: none; display: none;
+        }
+        .feature-item {
+            background-color: #1c202b; border: 1px solid #2d3345;
+            color: #94a3b8; transition: all 0.2s; cursor: pointer;
+        }
+        .feature-item:hover { border-color: #3d4458; color: #cbd5e1; }
+        .feature-item.active {
+            border-color: #a855f7; color: #ffffff;
+            background-color: rgba(168, 85, 247, 0.1);
+        }
+        .preset-chip {
+            background-color: #1c202b; border: 1px solid #2d3345;
+            color: #94a3b8; transition: all 0.2s; cursor: pointer;
+        }
+        .preset-chip:hover { border-color: #7c3aed; color: #ddd6fe; }
+        .tool-btn {
+            background-color: #1c202b; border: 1px solid #2d3345;
+            color: #94a3b8; transition: all 0.15s; cursor: pointer;
+        }
+        .tool-btn:hover { border-color: #a855f7; color: #e2e8f0; }
+        .tool-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .tool-btn:disabled:hover { border-color: #2d3345; color: #94a3b8; }
+        .canvas-area { cursor: crosshair; }
+        .canvas-area.dragging { cursor: grabbing; }
+        .canvas-area.panning { cursor: grab; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="range"] { height: 6px; border-radius: 3px; }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from '../js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+        <!-- Control Panel -->
+        <section class="w-full md:w-[440px] p-5 flex flex-col justify-between h-full overflow-y-auto border-r border-[#22252e] bg-[#13151a]">
+            <div class="space-y-5">
+                <div>
+                    <h1 class="text-xl font-bold">Body Editor Pro</h1>
+                    <p class="text-xs text-slate-400 mt-1">Pick a feature, click the target area on your image, then tune the sliders.</p>
+                </div>
+
+                <!-- Feature Size Slider -->
+                <div class="space-y-2 fade-in">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Feature Size — <span id="featureSizeLabel" class="text-purple-400">Breasts</span></label>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Smaller</span>
+                            <span id="featureSizeVal" class="text-purple-400 font-bold">Original</span>
+                            <span class="text-slate-500">Bigger</span>
+                        </div>
+                        <input type="range" id="featureSizeSlider" min="0.4" max="1.8" step="0.05" value="1.0" oninput="applyFeatureSize(this.value)" class="w-full accent-purple-500 cursor-pointer">
+                    </div>
+                    <p class="text-[10px] text-slate-600">Pick a feature above, click the target area on your image, then drag this slider.</p>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="space-y-2 fade-in">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Quick Presets</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="applyQuickPreset('slim')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Slim</button>
+                        <button onclick="applyQuickPreset('curvy')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Curvy</button>
+                        <button onclick="applyQuickPreset('athletic')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Athletic</button>
+                        <button onclick="applyQuickPreset('hourglass')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Hourglass</button>
+                        <button onclick="applyQuickPreset('busty')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Busty</button>
+                        <button onclick="applyQuickPreset('natural')" class="preset-chip px-3 py-1.5 text-xs rounded-lg">Natural</button>
+                    </div>
+                </div>
+
+                <!-- Feature Picker -->
+                <div class="space-y-2 fade-in">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">1. Select Feature</label>
+                    <div class="grid grid-cols-2 gap-2" id="featureDeckMenu">
+                        <button onclick="setFeatureType('breasts', 75)" id="f-breasts" class="feature-item p-3 rounded-xl text-xs text-left font-medium active"><i class="fa-solid fa-circle-dot text-purple-400 mr-1.5"></i> Breasts</button>
+                        <button onclick="setFeatureType('hips', 85)" id="f-hips" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-bacon text-pink-400 mr-1.5"></i> Hips</button>
+                        <button onclick="setFeatureType('waist', 70)" id="f-waist" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-compress text-blue-400 mr-1.5"></i> Waist</button>
+                        <button onclick="setFeatureType('butt', 80)" id="f-butt" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-circle text-rose-400 mr-1.5"></i> Butt</button>
+                        <button onclick="setFeatureType('thighs', 90)" id="f-thighs" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-grip-lines text-amber-400 mr-1.5"></i> Thighs</button>
+                        <button onclick="setFeatureType('arms', 55)" id="f-arms" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-hand text-teal-400 mr-1.5"></i> Arms</button>
+                        <button onclick="setFeatureType('legs', 95)" id="f-legs" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-shoeprints text-cyan-400 mr-1.5"></i> Legs</button>
+                        <button onclick="setFeatureType('face', 45)" id="f-face" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-face-smile text-indigo-400 mr-1.5"></i> Face</button>
+                        <button onclick="setFeatureType('lips', 30)" id="f-lips" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-comment text-red-400 mr-1.5"></i> Lips</button>
+                        <button onclick="setFeatureType('custom', 50)" id="f-custom" class="feature-item p-3 rounded-xl text-xs text-left font-medium"><i class="fa-solid fa-sliders text-amber-400 mr-1.5"></i> Custom</button>
+                    </div>
+                </div>
+
+                <!-- Slider Controls -->
+                <div id="sliderControls" class="opacity-40 pointer-events-none space-y-4 pt-1 fade-in">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">2. Tune Proportions</label>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>Brush Radius</span>
+                            <span id="radiusVal">75px</span>
+                        </div>
+                        <input type="range" id="brushRadius" min="20" max="200" value="75" oninput="document.getElementById('radiusVal').innerText = this.value + 'px'; updateMarkerRadius();" class="w-full accent-purple-500 cursor-pointer">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>Feather Edge</span>
+                            <span id="featherVal">50%</span>
+                        </div>
+                        <input type="range" id="featherSlider" min="0" max="100" value="50" oninput="document.getElementById('featherVal').innerText = this.value + '%'; applySliderDistortion();" class="w-full accent-purple-500 cursor-pointer">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>Strength</span>
+                            <span id="strengthVal">100%</span>
+                        </div>
+                        <input type="range" id="strengthSlider" min="10" max="200" value="100" oninput="document.getElementById('strengthVal').innerText = this.value + '%'; applySliderDistortion();" class="w-full accent-purple-500 cursor-pointer">
+                    </div>
+                </div>
+
+                <div id="guideBlock" class="hidden p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl text-xs text-purple-300">
+                    <i class="fa-solid fa-crosshairs mr-1"></i> <strong>Targeting:</strong> Click on your image over the body part to set the scaling center.
+                </div>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-800 space-y-2">
+                <!-- History Controls -->
+                <div class="flex gap-2">
+                    <button onclick="undoHistory()" id="undoBtn" disabled class="tool-btn flex-1 py-2.5 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> Undo
+                    </button>
+                    <button onclick="redoHistory()" id="redoBtn" disabled class="tool-btn flex-1 py-2.5 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> Redo
+                    </button>
+                    <button onclick="toggleBeforeAfter()" id="beforeBtn" disabled class="tool-btn flex-1 py-2.5 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-eye"></i> Before
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="resetToOriginal()" class="w-1/4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-semibold text-xs transition">Reset</button>
+                    <button onclick="exportCanvasAsset()" class="w-1/4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-download"></i> Save</button>
+                    <button onclick="saveToGallery()" class="w-1/2 studio-btn text-white py-3 rounded-xl font-semibold text-xs shadow-lg transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-folder-plus"></i> Save to Gallery</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Canvas Viewport -->
+        <section class="flex-1 p-4 flex flex-col items-center justify-center relative bg-[#090a0f] h-full overflow-hidden">
+            <!-- Toolbar -->
+            <div class="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-[#13151a] border border-[#22252e] rounded-xl p-1.5 shadow-lg">
+                <button onclick="zoomOut()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-xs" title="Zoom Out"><i class="fa-solid fa-minus"></i></button>
+                <span id="zoomLabel" class="text-xs text-slate-400 font-medium px-2 min-w-[48px] text-center">Fit</span>
+                <button onclick="zoomIn()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-xs" title="Zoom In"><i class="fa-solid fa-plus"></i></button>
+                <div class="w-px h-6 bg-slate-700 mx-0.5"></div>
+                <button onclick="zoomFit()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-xs" title="Fit to Screen"><i class="fa-solid fa-expand"></i></button>
+            </div>
+
+            <div class="w-full h-full panel-bg rounded-2xl flex items-center justify-center p-2 relative overflow-hidden group">
+                <div class="relative max-w-full max-h-full flex items-center justify-center overflow-hidden" id="canvasWrapper">
+                    <canvas id="liquifyCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl canvas-area"></canvas>
+                    <div id="markerElement" class="target-marker"></div>
+                    <div id="radiusRing" class="target-ring"></div>
+                </div>
+
+                <!-- Upload Dropzone -->
+                <div id="canvasPlaceholder" class="absolute inset-0 bg-[#14161f]/95 hover:bg-[#181b26]/95 transition flex flex-col items-center justify-center cursor-pointer p-8 text-center">
+                    <input type="file" id="imageUploader" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="loadEditorCanvas(this)">
+                    <div class="space-y-3 max-w-sm">
+                        <div class="w-16 h-16 rounded-2xl bg-purple-600/10 border border-purple-500/20 text-purple-400 flex items-center justify-center mx-auto text-2xl group-hover:scale-105 transition">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-200">Import image to start reshaping</p>
+                            <p class="text-xs text-slate-500 mt-1">Click to browse, or drag and drop an image onto this panel.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../components/sidebar.js"></script>
+    <script>
+    let canvas = document.getElementById('liquifyCanvas');
+    let ctx = canvas.getContext('2d');
+    let baseImage = null;
+    let targetX = 0, targetY = 0, hasPlacedTarget = false;
+    let snapshotPixels = null;
+    let currentFeatureLabel = 'breasts';
+    let zoomLevel = 1;
+    let isShowingBefore = false;
+
+    // History stack
+    let historyStack = [];
+    let historyIndex = -1;
+    const MAX_HISTORY = 20;
+
+    // Drag state
+    let isDragging = false;
+    let dragStartX = 0, dragStartY = 0;
+    let panOffsetX = 0, panOffsetY = 0;
+
+    function setFeatureType(featureKey, defaultRadius) {
+        currentFeatureLabel = featureKey;
+        document.querySelectorAll('.feature-item').forEach(el => el.classList.remove('active'));
+        document.getElementById(`f-${featureKey}`).classList.add('active');
+
+        document.getElementById('brushRadius').value = defaultRadius;
+        document.getElementById('radiusVal').innerText = defaultRadius + 'px';
+        document.getElementById('featureSizeLabel').innerText = featureKey.charAt(0).toUpperCase() + featureKey.slice(1);
+        updateMarkerRadius();
+
+        if (hasPlacedTarget) applySliderDistortion();
+    }
+
+    function applyFeatureSize(val) {
+        const v = parseFloat(val);
+        const label = document.getElementById('featureSizeVal');
+        if (v === 1.0) label.innerText = 'Original';
+        else if (v > 1.0) label.innerText = `+${Math.round((v - 1) * 100)}% Bigger`;
+        else label.innerText = `-${Math.round((1 - v) * 100)}% Smaller`;
+        applySliderDistortion();
+    }
+
+    function loadEditorCanvas(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                baseImage = new Image();
+                baseImage.onload = function() {
+                    document.getElementById('canvasPlaceholder').classList.add('hidden');
+                    document.getElementById('guideBlock').classList.remove('hidden');
+
+                    // Preserve aspect ratio — cap at 1200px on longest side
+                    const maxDim = 1200;
+                    let w = baseImage.naturalWidth;
+                    let h = baseImage.naturalHeight;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    ctx.drawImage(baseImage, 0, 0, w, h);
+                    snapshotPixels = ctx.getImageData(0, 0, w, h);
+
+                    historyStack = [];
+                    historyIndex = -1;
+                    pushHistory();
+
+                    resetControlState();
+                    zoomFit();
+                }
+                baseImage.src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Drag and drop
+    const dropZone = document.getElementById('canvasPlaceholder');
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('bg-purple-500/5'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('bg-purple-500/5'); });
+    });
+    dropZone.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            document.getElementById('imageUploader').files = dt.files;
+            loadEditorCanvas(document.getElementById('imageUploader'));
+        }
+    });
+
+    canvas.addEventListener('mousedown', function(e) {
+        if (!baseImage || isShowingBefore) return;
+        const rect = canvas.getBoundingClientRect();
+        targetX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        targetY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        hasPlacedTarget = true;
+
+        const marker = document.getElementById('markerElement');
+        marker.style.left = ((e.clientX - rect.left) / rect.width * 100) + '%';
+        marker.style.top = ((e.clientY - rect.top) / rect.height * 100) + '%';
+        marker.style.display = 'block';
+
+        updateMarkerRadius();
+
+        document.getElementById('sliderControls').classList.remove('opacity-40', 'pointer-events-none');
+        document.getElementById('guideBlock').innerHTML = `<i class="fa-solid fa-check text-emerald-400 mr-1"></i> Target locked on <strong>${currentFeatureLabel}</strong>! Adjust sliders to reshape.`;
+
+        applySliderDistortion();
+    });
+
+    // Hover preview ring
+    canvas.addEventListener('mousemove', function(e) {
+        if (!baseImage || isShowingBefore) return;
+        const rect = canvas.getBoundingClientRect();
+        const ring = document.getElementById('radiusRing');
+        ring.style.left = ((e.clientX - rect.left) / rect.width * 100) + '%';
+        ring.style.top = ((e.clientY - rect.top) / rect.height * 100) + '%';
+        const radiusPx = parseInt(document.getElementById('brushRadius').value);
+        const displayRadius = (radiusPx / canvas.width) * rect.width;
+        ring.style.width = (displayRadius * 2) + 'px';
+        ring.style.height = (displayRadius * 2) + 'px';
+        ring.style.display = 'block';
+    });
+
+    canvas.addEventListener('mouseleave', function() {
+        document.getElementById('radiusRing').style.display = 'none';
+    });
+
+    function updateMarkerRadius() {
+        const radiusPx = parseInt(document.getElementById('brushRadius').value);
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+        const displayRadius = (radiusPx / canvas.width) * rect.width;
+        const ring = document.getElementById('radiusRing');
+        if (hasPlacedTarget) {
+            ring.style.width = (displayRadius * 2) + 'px';
+            ring.style.height = (displayRadius * 2) + 'px';
+        }
+    }
+
+    function applySliderDistortion() {
+        if (!baseImage || !hasPlacedTarget || !snapshotPixels) return;
+        if (isShowingBefore) return;
+
+        const scaleFactor = parseFloat(document.getElementById('featureSizeSlider').value);
+        const radius = parseInt(document.getElementById('brushRadius').value);
+        const featherPct = parseInt(document.getElementById('featherSlider').value) / 100;
+        const strengthPct = parseInt(document.getElementById('strengthSlider').value) / 100;
+
+        const effectiveScale = 1 + (scaleFactor - 1) * strengthPct;
+        if (effectiveScale === 1.0) {
+            ctx.putImageData(snapshotPixels, 0, 0);
+            return;
+        }
+
+        const w = canvas.width, h = canvas.height;
+        let outData = ctx.createImageData(w, h);
+        const srcData = snapshotPixels.data;
+
+        const featherRadius = radius * (1 - featherPct);
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                let dx = x - targetX;
+                let dy = y - targetY;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+
+                let idx = (y * w + x) * 4;
+
+                if (distance < radius) {
+                    let falloff;
+                    if (distance < featherRadius) {
+                        falloff = 1;
+                    } else {
+                        const t = (distance - featherRadius) / (radius - featherRadius);
+                        falloff = 1 - t * t;
+                    }
+
+                    let powerCurve = Math.pow(Math.max(distance, 0.001) / radius, 1 / effectiveScale);
+                    let blend = powerCurve / Math.max(distance / radius, 0.001);
+                    let srcX = Math.round(targetX + dx * blend);
+                    let srcY = Math.round(targetY + dy * blend);
+
+                    srcX = Math.max(0, Math.min(w - 1, srcX));
+                    srcY = Math.max(0, Math.min(h - 1, srcY));
+
+                    let sourceIdx = (srcY * w + srcX) * 4;
+
+                    if (falloff >= 1) {
+                        outData.data[idx] = srcData[sourceIdx];
+                        outData.data[idx+1] = srcData[sourceIdx+1];
+                        outData.data[idx+2] = srcData[sourceIdx+2];
+                        outData.data[idx+3] = srcData[sourceIdx+3];
+                    } else {
+                        outData.data[idx] = srcData[sourceIdx] * falloff + srcData[idx] * (1 - falloff);
+                        outData.data[idx+1] = srcData[sourceIdx+1] * falloff + srcData[idx+1] * (1 - falloff);
+                        outData.data[idx+2] = srcData[sourceIdx+2] * falloff + srcData[idx+2] * (1 - falloff);
+                        outData.data[idx+3] = srcData[sourceIdx+3];
+                    }
+                } else {
+                    outData.data[idx] = srcData[idx];
+                    outData.data[idx+1] = srcData[idx+1];
+                    outData.data[idx+2] = srcData[idx+2];
+                    outData.data[idx+3] = srcData[idx+3];
+                }
+            }
+        }
+        ctx.putImageData(outData, 0, 0);
+    }
+
+    // History management
+    function pushHistory() {
+        if (!snapshotPixels) return;
+        historyStack = historyStack.slice(0, historyIndex + 1);
+        historyStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        if (historyStack.length > MAX_HISTORY) historyStack.shift();
+        else historyIndex++;
+        updateHistoryButtons();
+    }
+
+    function undoHistory() {
+        if (historyIndex <= 0) return;
+        historyIndex--;
+        ctx.putImageData(historyStack[historyIndex], 0, 0);
+        updateHistoryButtons();
+    }
+
+    function redoHistory() {
+        if (historyIndex >= historyStack.length - 1) return;
+        historyIndex++;
+        ctx.putImageData(historyStack[historyIndex], 0, 0);
+        updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+        document.getElementById('undoBtn').disabled = historyIndex <= 0;
+        document.getElementById('redoBtn').disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    // Before/After toggle
+    let beforeToggleTimeout = null;
+    function toggleBeforeAfter() {
+        if (!baseImage) return;
+        const btn = document.getElementById('beforeBtn');
+        if (!isShowingBefore) {
+            isShowingBefore = true;
+            ctx.putImageData(snapshotPixels, 0, 0);
+            btn.innerHTML = '<i class="fa-solid fa-eye"></i> After';
+            btn.classList.add('!border-purple-500', '!text-purple-300');
+        } else {
+            isShowingBefore = false;
+            applySliderDistortion();
+            btn.innerHTML = '<i class="fa-solid fa-eye"></i> Before';
+            btn.classList.remove('!border-purple-500', '!text-purple-300');
+        }
+    }
+
+    // Quick Presets
+    function applyQuickPreset(preset) {
+        if (!baseImage || !hasPlacedTarget) {
+            alert('Please load an image and click a target area first.');
+            return;
+        }
+
+        const presets = {
+            slim:       { scale: 0.75, radius: 80, feather: 60, strength: 100 },
+            curvy:      { scale: 1.35, radius: 85, feather: 50, strength: 100 },
+            athletic:   { scale: 0.90, radius: 70, feather: 40, strength: 120 },
+            hourglass:  { scale: 1.20, radius: 75, feather: 55, strength: 110 },
+            busty:      { scale: 1.50, radius: 65, feather: 45, strength: 100 },
+            natural:    { scale: 1.05, radius: 75, feather: 70, strength: 80 }
+        };
+
+        const p = presets[preset];
+        if (!p) return;
+
+        document.getElementById('featureSizeSlider').value = p.scale;
+        applyFeatureSize(p.scale);
+        document.getElementById('brushRadius').value = p.radius;
+        document.getElementById('featherSlider').value = p.feather;
+        document.getElementById('strengthSlider').value = p.strength;
+
+        document.getElementById('radiusVal').innerText = p.radius + 'px';
+        document.getElementById('featherVal').innerText = p.feather + '%';
+        document.getElementById('strengthVal').innerText = p.strength + '%';
+
+        updateMarkerRadius();
+        applySliderDistortion();
+    }
+
+    // Zoom controls
+    function zoomIn() {
+        if (!baseImage) return;
+        zoomLevel = Math.min(3, zoomLevel + 0.25);
+        applyZoom();
+    }
+
+    function zoomOut() {
+        if (!baseImage) return;
+        zoomLevel = Math.max(0.5, zoomLevel - 0.25);
+        applyZoom();
+    }
+
+    function zoomFit() {
+        zoomLevel = 1;
+        applyZoom();
+    }
+
+    function applyZoom() {
+        canvas.style.transform = `scale(${zoomLevel})`;
+        canvas.style.transformOrigin = 'center center';
+        document.getElementById('zoomLabel').innerText = zoomLevel === 1 ? 'Fit' : `${Math.round(zoomLevel * 100)}%`;
+    }
+
+    function resetControlState() {
+        document.getElementById('featureSizeSlider').value = 1.0;
+        document.getElementById('featureSizeVal').innerText = "Original";
+        document.getElementById('markerElement').style.display = 'none';
+        document.getElementById('radiusRing').style.display = 'none';
+        document.getElementById('sliderControls').classList.add('opacity-40', 'pointer-events-none');
+        hasPlacedTarget = false;
+        document.getElementById('beforeBtn').disabled = true;
+    }
+
+    function resetToOriginal() {
+        if (snapshotPixels) {
+            ctx.putImageData(snapshotPixels, 0, 0);
+            resetControlState();
+            document.getElementById('guideBlock').innerHTML = `<i class="fa-solid fa-crosshairs mr-1"></i> Select a feature, then click on your image to set the target.`;
+            historyStack = [];
+            historyIndex = -1;
+            pushHistory();
+        }
+    }
+
+    function exportCanvasAsset() {
+        if (!baseImage) return;
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        const tempLink = document.createElement('a');
+        tempLink.download = 'body-editor-output.jpg';
+        tempLink.href = dataUrl;
+        tempLink.click();
+    }
+
+    async function saveToGallery() {
+        if (!baseImage) return;
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        try {
+            const m = await import('../js/supabase-client.js');
+            const { error } = await m.saveGeneration(dataUrl, 'Body Editor Edit', '', 'body-edit', canvas.width, canvas.height, null);
+            if (error) throw error;
+            alert('Saved to cloud gallery!');
+        } catch(e) {
+            alert('Could not save to cloud. Make sure you are signed in.');
+        }
+    }
+
+    // Commit to history when slider is released
+    document.getElementById('featureSizeSlider').addEventListener('change', () => { if (hasPlacedTarget) pushHistory(); });
+    document.getElementById('featherSlider').addEventListener('change', () => { if (hasPlacedTarget) pushHistory(); });
+    document.getElementById('strengthSlider').addEventListener('change', () => { if (hasPlacedTarget) pushHistory(); });
+    document.getElementById('brushRadius').addEventListener('change', () => { if (hasPlacedTarget) pushHistory(); });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undoHistory(); }
+        if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redoHistory(); }
+        if (e.key === 'r' && baseImage) { e.preventDefault(); resetToOriginal(); }
+    });
+    </script>
+</body>
+</html>

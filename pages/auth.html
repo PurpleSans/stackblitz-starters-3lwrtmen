@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Sign In</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="min-h-screen flex items-center justify-center bg-[#0d0e12] p-4">
+
+    <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-3 mb-2">
+                <div class="p-3 bg-purple-600 rounded-xl text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles text-2xl"></i>
+                </div>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">ZEN STUDIO</h1>
+            <p class="text-slate-400 text-sm mt-1">Your creations are saved to your account</p>
+        </div>
+
+        <div class="panel-bg rounded-2xl p-6 space-y-5">
+            <div class="flex gap-2 p-1 bg-slate-900/50 rounded-xl">
+                <button id="tabSignIn" onclick="switchTab('signin')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-purple-600 text-white transition">Sign In</button>
+                <button id="tabSignUp" onclick="switchTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition">Sign Up</button>
+            </div>
+
+            <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Email</label>
+                    <input id="emailInput" type="email" required class="w-full p-3 text-sm rounded-xl glass-input text-slate-100" placeholder="you@example.com">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
+                    <input id="passwordInput" type="password" required minlength="6" class="w-full p-3 text-sm rounded-xl glass-input text-slate-100" placeholder="At least 6 characters">
+                </div>
+
+                <div id="errorMsg" class="hidden text-xs text-red-400 bg-red-950/30 border border-red-900/40 rounded-lg p-2.5"></div>
+
+                <button id="submitBtn" type="submit" class="w-full studio-btn text-white py-3.5 px-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> <span id="submitLabel">Sign In</span>
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-slate-500 mt-4">By continuing you agree to use this tool responsibly.</p>
+    </div>
+
+    <script type="module">
+        import { signIn, signUp, redirectIfAuthed } from '../js/supabase-client.js';
+
+        let mode = 'signin';
+
+        window.switchTab = function(tab) {
+            mode = tab;
+            const signInTab = document.getElementById('tabSignIn');
+            const signUpTab = document.getElementById('tabSignUp');
+            const submitLabel = document.getElementById('submitLabel');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (tab === 'signin') {
+                signInTab.classList.add('bg-purple-600', 'text-white');
+                signInTab.classList.remove('text-slate-400');
+                signUpTab.classList.remove('bg-purple-600', 'text-white');
+                signUpTab.classList.add('text-slate-400');
+                submitLabel.textContent = 'Sign In';
+                submitBtn.querySelector('i').className = 'fa-solid fa-right-to-bracket';
+            } else {
+                signUpTab.classList.add('bg-purple-600', 'text-white');
+                signUpTab.classList.remove('text-slate-400');
+                signInTab.classList.remove('bg-purple-600', 'text-white');
+                signInTab.classList.add('text-slate-400');
+                submitLabel.textContent = 'Create Account';
+                submitBtn.querySelector('i').className = 'fa-solid fa-user-plus';
+            }
+        };
+
+        window.handleAuth = async function(event) {
+            event.preventDefault();
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            const errorMsg = document.getElementById('errorMsg');
+            const submitBtn = document.getElementById('submitBtn');
+
+            errorMsg.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Please wait...';
+
+            try {
+                const result = mode === 'signin'
+                    ? await signIn(email, password)
+                    : await signUp(email, password);
+
+                if (result.error) {
+                    let msg = result.error.message;
+                    if (msg.includes('Invalid login credentials')) msg = 'Wrong email or password.';
+                    if (msg.includes('already registered')) msg = 'This email is already registered. Try signing in.';
+                    errorMsg.textContent = msg;
+                    errorMsg.classList.remove('hidden');
+                    submitBtn.disabled = false;
+                    if (mode === 'signin') {
+                        submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+                    } else {
+                        submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+                    }
+                    return;
+                }
+
+                if (mode === 'signup' && result.data.user && !result.data.session) {
+                    errorMsg.textContent = 'Account created! Please sign in now.';
+                    errorMsg.classList.remove('hidden');
+                    errorMsg.classList.remove('text-red-400', 'bg-red-950/30', 'border-red-900/40');
+                    errorMsg.classList.add('text-emerald-400', 'bg-emerald-950/30', 'border-emerald-900/40');
+                    window.switchTab('signin');
+                    document.getElementById('passwordInput').value = '';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+                    return;
+                }
+
+                window.location.href = '../index.html';
+            } catch (err) {
+                errorMsg.textContent = 'Something went wrong. Please try again.';
+                errorMsg.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = mode === 'signin'
+                    ? '<i class="fa-solid fa-right-to-bracket"></i> Sign In'
+                    : '<i class="fa-solid fa-user-plus"></i> Create Account';
+            }
+        };
+
+        redirectIfAuthed();
+    </script>
+</body>
+</html>

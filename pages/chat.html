@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Uncensored Chat</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <style>
+        .msg-user { background-color: #7c3aed; color: #ffffff; border-radius: 16px 16px 4px 16px; }
+        .msg-bot { background-color: #1c202b; color: #e2e8f0; border-radius: 16px 16px 16px 4px; border: 1px solid #2d3345; }
+        .chat-sidebar { border-right: 1px solid #22252e; background-color: #111319; }
+        .media-frame { border-radius: 12px; overflow: hidden; position: relative; background: #0d0e12; }
+        .media-frame img { display: block; width: 100%; height: auto; }
+        .ken-burns { animation: kenBurns 8s ease-in-out infinite alternate; }
+        @keyframes kenBurns {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.12) translate(-2%, -1%); }
+        }
+        .video-badge {
+            position: absolute; top: 8px; left: 8px;
+            background: rgba(0,0,0,0.7); color: #fff;
+            font-size: 10px; padding: 3px 8px; border-radius: 6px;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .photo-badge {
+            position: absolute; top: 8px; left: 8px;
+            background: rgba(0,0,0,0.7); color: #fff;
+            font-size: 10px; padding: 3px 8px; border-radius: 6px;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .media-loader {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(13,14,18,0.85);
+        }
+        .media-loader spinner {
+            width: 28px; height: 28px;
+            border: 3px solid rgba(168,85,247,0.2);
+            border-top-color: #a855f7;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from '../js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 flex h-full overflow-hidden">
+        <section class="w-64 chat-sidebar h-full flex flex-col border-r border-[#22252e]">
+            <div class="p-4 border-b border-[#22252e]">
+                <h2 class="font-bold text-sm text-slate-300 uppercase tracking-wider">Dream Companions</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">Bots built via Deep-Dream</p>
+            </div>
+            <div id="botRosterContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+        </section>
+
+        <section class="flex-1 flex flex-col h-full bg-[#0a0b0f] relative">
+            <div id="activeChatHeader" class="p-4 border-b border-[#22252e] flex items-center gap-3 bg-[#13151a]">
+                <img id="headerAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23334155' d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E" class="w-10 h-10 rounded-xl object-cover border border-slate-700">
+                <div class="flex-1">
+                    <h3 id="headerName" class="font-bold text-sm text-slate-200">No Character Selected</h3>
+                    <p id="headerStatus" class="text-[11px] text-slate-500">Pick a bot on the left panel to start roleplay.</p>
+                </div>
+                <div id="mediaToggleContainer" class="hidden flex items-center gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <span class="text-[11px] text-slate-400">Media</span>
+                        <div class="relative">
+                            <input type="checkbox" id="mediaToggle" checked class="sr-only peer" onchange="onMediaToggle()">
+                            <div class="w-9 h-5 bg-slate-700 rounded-full peer-checked:bg-purple-600 transition"></div>
+                            <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-slate-300 rounded-full peer-checked:translate-x-4 peer-checked:bg-white transition"></div>
+                        </div>
+                    </label>
+                    <select id="mediaMode" class="text-[10px] bg-slate-800 border border-slate-700 text-slate-300 rounded-lg px-2 py-1 cursor-pointer" onchange="onMediaModeChange()">
+                        <option value="photo">Photos</option>
+                        <option value="video">Video Clips</option>
+                        <option value="both">Photos + Video</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="chatDialogueArea" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div id="chatSplashPlaceholder" class="text-center py-24 text-slate-600 space-y-2">
+                    <i class="fa-solid fa-comments text-4xl block text-slate-800"></i>
+                    <p class="text-sm">Select a companion or go create one in the Dream Engine.</p>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-[#22252e] bg-[#13151a]">
+                <form id="chatFormInput" onsubmit="transmitUserMessage(event)" class="flex gap-2 max-w-4xl mx-auto">
+                    <input type="text" id="userInputField" disabled class="flex-1 p-3 text-sm rounded-xl glass-input text-slate-100 disabled:opacity-50 disabled:cursor-not-allowed" placeholder="Type an uncensored roleplay statement...">
+                    <button type="submit" id="sendBtn" disabled class="px-5 py-3 studio-btn text-white rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 flex items-center justify-center">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script src="../components/sidebar.js"></script>
+    <script>
+        let currentBot = null;
+        let dialogueHistoryMaps = {};
+        let mediaEnabled = true;
+        let mediaMode = 'photo';
+
+        document.addEventListener('DOMContentLoaded', () => { renderBotRosterMenu(); });
+
+        function renderBotRosterMenu() {
+            const botList = JSON.parse(localStorage.getItem('zen_bots')) || [];
+            const container = document.getElementById('botRosterContainer');
+
+            if (botList.length === 0) {
+                container.innerHTML = `<div class="text-center p-4 text-xs text-slate-600">No active bots. <a href="./deep-dream.html" class="text-purple-400 block mt-1 hover:underline">Go to Dream Engine →</a></div>`;
+                return;
+            }
+
+            container.innerHTML = botList.map(bot => `
+                <div id="roster-wrapper-${bot.id}" class="relative group flex items-center justify-between rounded-xl hover:bg-slate-800/40 p-1">
+                    <button onclick="activateChatChannel('${bot.id}')" id="roster-${bot.id}" class="flex-1 flex items-center gap-3 p-1.5 text-left transition truncate">
+                        <img src="${bot.avatar}" class="w-9 h-9 rounded-lg object-cover border border-slate-800">
+                        <div class="truncate">
+                            <p class="text-xs font-bold text-slate-300">${bot.name}</p>
+                            <p class="text-[10px] text-slate-500 truncate mt-0.5">${bot.personality}</p>
+                        </div>
+                    </button>
+                    <button onclick="deleteBot('${bot.id}')" class="p-2 text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition text-xs absolute right-1 bg-slate-900/80 rounded-lg">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function activateChatChannel(botId) {
+            const botList = JSON.parse(localStorage.getItem('zen_bots')) || [];
+            currentBot = botList.find(b => b.id === botId);
+            if (!currentBot) return;
+
+            document.querySelectorAll('[id^="roster-"]').forEach(el => el.classList.remove('bg-purple-600/10', 'border-purple-500/20'));
+            document.getElementById(`roster-${botId}`)?.classList.add('bg-purple-600/10', 'border-purple-500/20');
+
+            document.getElementById('headerAvatar').src = currentBot.avatar;
+            document.getElementById('headerName').innerText = currentBot.name;
+            document.getElementById('headerStatus').innerText = "Uncensored Roleplay Session Active";
+
+            document.getElementById('userInputField').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+            document.getElementById('chatSplashPlaceholder')?.classList.add('hidden');
+            document.getElementById('mediaToggleContainer').classList.remove('hidden');
+
+            if (!dialogueHistoryMaps[botId]) {
+                dialogueHistoryMaps[botId] = [
+                    { role: 'bot', text: `Greetings! I am ${currentBot.name}. ${currentBot.personality}. What are your directives tonight?` }
+                ];
+            }
+            refreshConversationViewport();
+        }
+
+        function refreshConversationViewport() {
+            const dialogueLog = dialogueHistoryMaps[currentBot.id] || [];
+            const canvas = document.getElementById('chatDialogueArea');
+
+            canvas.innerHTML = dialogueLog.map(msg => renderMessage(msg)).join('');
+            canvas.scrollTop = canvas.scrollHeight;
+        }
+
+        function renderMessage(msg) {
+            const isUser = msg.role === 'user';
+            let mediaHTML = '';
+
+            if (msg.media) {
+                if (msg.media.type === 'photo' && msg.media.url) {
+                    mediaHTML = `
+                        <div class="media-frame mt-2 max-w-xs" onclick="window.open('${msg.media.url}', '_blank')">
+                            <span class="photo-badge"><i class="fa-solid fa-camera"></i> Photo</span>
+                            <img src="${msg.media.url}" alt="Shared photo" onerror="this.parentElement.style.display='none'">
+                        </div>`;
+                } else if (msg.media.type === 'video' && msg.media.url) {
+                    mediaHTML = `
+                        <div class="media-frame mt-2 max-w-xs" onclick="window.open('${msg.media.url}', '_blank')">
+                            <span class="video-badge"><i class="fa-solid fa-video"></i> Clip</span>
+                            <img src="${msg.media.url}" class="ken-burns" alt="Video clip" onerror="this.parentElement.style.display='none'">
+                        </div>`;
+                } else if (msg.media.type === 'loading') {
+                    mediaHTML = `
+                        <div class="media-frame mt-2 max-w-xs" style="min-height: 180px;">
+                            <div class="media-loader"><spinner></spinner></div>
+                        </div>`;
+                }
+            }
+
+            return `
+                <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-xl p-3.5 text-sm shadow-md ${isUser ? 'msg-user' : 'msg-bot'}">
+                        <p class="leading-relaxed whitespace-pre-wrap">${escapeHTML(msg.text)}</p>
+                        ${mediaHTML}
+                    </div>
+                </div>`;
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        function onMediaToggle() {
+            mediaEnabled = document.getElementById('mediaToggle').checked;
+        }
+
+        function onMediaModeChange() {
+            mediaMode = document.getElementById('mediaMode').value;
+        }
+
+        async function transmitUserMessage(e) {
+            e.preventDefault();
+            const inputField = document.getElementById('userInputField');
+            const userText = inputField.value.trim();
+            if (!userText || !currentBot) return;
+
+            dialogueHistoryMaps[currentBot.id].push({ role: 'user', text: userText });
+            inputField.value = '';
+            refreshConversationViewport();
+
+            const canvas = document.getElementById('chatDialogueArea');
+            const loaderDiv = document.createElement('div');
+            loaderDiv.className = 'flex justify-start text-purple-400 text-xs tracking-widest p-2 animate-pulse';
+            loaderDiv.id = 'botTypingNode';
+            loaderDiv.innerText = `${currentBot.name} is drafting response...`;
+            canvas.appendChild(loaderDiv);
+            canvas.scrollTop = canvas.scrollHeight;
+
+            try {
+                const conversationContextString = `You are roleplaying as a character with these properties: ${currentBot.personality}. Stay in character and respond naturally in under 3 sentences. Describe what you are doing physically in the moment. User says: ${userText}`;
+                const encodedPrompt = encodeURIComponent(conversationContextString);
+                const response = await fetch(`https://text.pollinations.ai/${encodedPrompt}`);
+                const dataText = await response.text();
+                document.getElementById('botTypingNode')?.remove();
+
+                const botText = dataText.trim() || "I'm not sure what to say...";
+                const botMsg = { role: 'bot', text: botText };
+                dialogueHistoryMaps[currentBot.id].push(botMsg);
+                refreshConversationViewport();
+
+                if (mediaEnabled) {
+                    await sendBotMedia(botText);
+                }
+            } catch (err) {
+                document.getElementById('botTypingNode')?.remove();
+                dialogueHistoryMaps[currentBot.id].push({ role: 'bot', text: 'Connection error. Please try again.' });
+                refreshConversationViewport();
+            }
+        }
+
+        async function sendBotMedia(botText) {
+            const shouldPhoto = mediaMode === 'photo' || mediaMode === 'both';
+            const shouldVideo = mediaMode === 'video' || mediaMode === 'both';
+
+            const msgIndex = dialogueHistoryMaps[currentBot.id].length - 1;
+
+            if (shouldPhoto) {
+                dialogueHistoryMaps[currentBot.id].push({ role: 'bot', text: '', media: { type: 'loading' } });
+                refreshConversationViewport();
+
+                const photoUrl = await generateMediaImage(botText, 'photo');
+                dialogueHistoryMaps[currentBot.id].pop();
+
+                if (photoUrl) {
+                    dialogueHistoryMaps[currentBot.id].push({ role: 'bot', text: '', media: { type: 'photo', url: photoUrl } });
+                }
+                refreshConversationViewport();
+            }
+
+            if (shouldVideo) {
+                dialogueHistoryMaps[currentBot.id].push({ role: 'bot', text: '', media: { type: 'loading' } });
+                refreshConversationViewport();
+
+                const videoUrl = await generateMediaImage(botText, 'video');
+                dialogueHistoryMaps[currentBot.id].pop();
+
+                if (videoUrl) {
+                    dialogueHistoryMaps[currentBot.id].push({ role: 'bot', text: '', media: { type: 'video', url: videoUrl } });
+                }
+                refreshConversationViewport();
+            }
+        }
+
+        async function generateMediaImage(botText, type) {
+            try {
+                const appearance = currentBot.personality || currentBot.name;
+                const actionDesc = botText.substring(0, 200);
+
+                let prompt;
+                if (type === 'video') {
+                    prompt = `${appearance}, ${actionDesc}, cinematic film still, motion blur, dynamic action shot, photorealistic, 8k, dramatic lighting, shallow depth of field`;
+                } else {
+                    prompt = `${appearance}, ${actionDesc}, candid photo, in the moment, photorealistic, natural lighting, 8k, highly detailed`;
+                }
+
+                const seed = Math.floor(Math.random() * 9999999);
+                const encoded = encodeURIComponent(prompt);
+                const url = `https://image.pollinations.ai/prompt/${encoded}?width=576&height=384&seed=${seed}&nologo=true&model=flux`;
+
+                const result = await new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => resolve(url);
+                    img.onerror = () => resolve(null);
+                    img.src = url;
+                });
+
+                return result;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function deleteBot(botId) {
+            if (confirm('Delete this character bot profile?')) {
+                let botList = JSON.parse(localStorage.getItem('zen_bots')) || [];
+                botList = botList.filter(b => b.id !== botId);
+                localStorage.setItem('zen_bots', JSON.stringify(botList));
+                delete dialogueHistoryMaps[botId];
+                if (currentBot && currentBot.id === botId) {
+                    currentBot = null;
+                    document.getElementById('headerName').innerText = 'No Character Selected';
+                    document.getElementById('headerStatus').innerText = 'Pick a bot on the left panel to start roleplay.';
+                    document.getElementById('userInputField').disabled = true;
+                    document.getElementById('sendBtn').disabled = true;
+                    document.getElementById('mediaToggleContainer').classList.add('hidden');
+                    document.getElementById('chatDialogueArea').innerHTML = '<div class="text-center py-24 text-slate-600 space-y-2"><i class="fa-solid fa-comments text-4xl block text-slate-800"></i><p class="text-sm">Select a companion or go create one in the Dream Engine.</p></div>';
+                }
+                renderBotRosterMenu();
+            }
+        }
+
+        function showToast(message) {
+            const t = document.createElement('div');
+            t.textContent = message;
+            t.className = 'fixed bottom-6 right-6 px-4 py-2 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg shadow-xl z-50 transition';
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2500);
+        }
+    </script>
+</body>
+</html>

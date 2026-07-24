@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Home Hub</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from './js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+        <header class="mb-8">
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Studio Dashboard</h1>
+            <p class="text-slate-400 text-sm mt-1">Select a workspace module to start your creative workflow.</p>
+        </header>
+
+        <section id="statsRow" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"></section>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/image.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-purple-600/20 rounded-lg text-purple-400"><i class="fa-solid fa-image text-lg"></i></div>
+                        <h3 class="text-base font-bold">Image Generator</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Tag-based prompt builder with presets, negative prompts, and seed control.</p>
+                </div>
+                <span class="text-xs text-purple-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/deep-dream.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-pink-600/20 rounded-lg text-pink-400"><i class="fa-solid fa-wand-magic-sparkles text-lg"></i></div>
+                        <h3 class="text-base font-bold">Dream Engine</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Build custom character companions with iterative generation and chat.</p>
+                </div>
+                <span class="text-xs text-pink-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/chat.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-emerald-600/20 rounded-lg text-emerald-400"><i class="fa-solid fa-comments text-lg"></i></div>
+                        <h3 class="text-base font-bold">Character Chat</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Roleplay with your custom dream avatars in uncensored conversation.</p>
+                </div>
+                <span class="text-xs text-emerald-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/body-editor.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-blue-600/20 rounded-lg text-blue-400"><i class="fa-solid fa-compress text-lg"></i></div>
+                        <h3 class="text-base font-bold">Body Editor</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Reshape body features with real-time slider controls.</p>
+                </div>
+                <span class="text-xs text-blue-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/face-swap.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-indigo-600/20 rounded-lg text-indigo-400"><i class="fa-solid fa-wand-magic text-lg"></i></div>
+                        <h3 class="text-base font-bold">Face Swap</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Blend a source face onto a target scene with adjustable compositing.</p>
+                </div>
+                <span class="text-xs text-indigo-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/gallery.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-amber-600/20 rounded-lg text-amber-400"><i class="fa-solid fa-folder-open text-lg"></i></div>
+                        <h3 class="text-base font-bold">My Gallery</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Browse, filter, favorite, and download your saved creations.</p>
+                </div>
+                <span class="text-xs text-amber-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+
+            <div class="panel-bg p-5 rounded-2xl flex flex-col justify-between h-44 hover:border-purple-500/30 transition cursor-pointer" onclick="window.location.href='./pages/templates.html'">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 bg-teal-600/20 rounded-lg text-teal-400"><i class="fa-solid fa-book-bookmark text-lg"></i></div>
+                        <h3 class="text-base font-bold">Templates Gallery</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Browse community prompt templates and manage your saved configurations.</p>
+                </div>
+                <span class="text-xs text-teal-400 font-semibold mt-3 flex items-center gap-1">Open <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+            </div>
+        </section>
+
+        <section>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Recent Creations</h2>
+                <a href="./pages/gallery.html" class="text-xs text-purple-400 hover:underline">View all →</a>
+            </div>
+            <div id="recentGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            <div id="recentEmpty" class="hidden text-center py-10 text-slate-500">
+                <i class="fa-solid fa-images text-3xl mb-2 block text-slate-700"></i>
+                <p class="text-xs">No creations yet. Start generating!</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="./components/sidebar.js"></script>
+    <script type="module">
+        import { getRecentGenerations, getGenerationStats } from './js/supabase-client.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadRecent();
+        });
+
+        async function loadStats() {
+            const { data, error } = await getGenerationStats();
+            if (error || !data) {
+                document.getElementById('statsRow').innerHTML = '<div class="panel-bg p-4 rounded-xl text-xs text-slate-500">Sign in to see stats</div>';
+                return;
+            }
+            const total = data.length;
+            const favCount = data.filter(g => g.is_favorite).length;
+            const styleCount = new Set(data.map(g => g.preset)).size;
+
+            document.getElementById('statsRow').innerHTML = `
+                <div class="panel-bg p-4 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-purple-600/20 rounded-lg"><i class="fa-solid fa-images text-purple-400"></i></div>
+                        <div><p class="text-2xl font-bold">${total}</p><p class="text-[11px] text-slate-400">Images Created</p></div>
+                    </div>
+                </div>
+                <div class="panel-bg p-4 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-amber-600/20 rounded-lg"><i class="fa-solid fa-star text-amber-400"></i></div>
+                        <div><p class="text-2xl font-bold">${favCount}</p><p class="text-[11px] text-slate-400">Favorites</p></div>
+                    </div>
+                </div>
+                <div class="panel-bg p-4 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-emerald-600/20 rounded-lg"><i class="fa-solid fa-cloud text-emerald-400"></i></div>
+                        <div><p class="text-2xl font-bold">Cloud</p><p class="text-[11px] text-slate-400">Storage Active</p></div>
+                    </div>
+                </div>
+                <div class="panel-bg p-4 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-blue-600/20 rounded-lg"><i class="fa-solid fa-palette text-blue-400"></i></div>
+                        <div><p class="text-2xl font-bold">${styleCount}</p><p class="text-[11px] text-slate-400">Styles Used</p></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function loadRecent() {
+            const { data, error } = await getRecentGenerations(6);
+            const grid = document.getElementById('recentGrid');
+            const empty = document.getElementById('recentEmpty');
+
+            if (error || !data || data.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            grid.innerHTML = data.map(item => `
+                <div class="gallery-card panel-bg rounded-xl overflow-hidden cursor-pointer relative group" onclick="window.location.href='./pages/gallery.html'">
+                    <img src="${item.image_url}" class="w-full aspect-square object-cover" onerror="this.style.display='none'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 to-transparent opacity-0 group-hover:opacity-100 transition flex items-end p-2">
+                        <p class="text-[10px] text-slate-300 truncate w-full">${item.prompt || ''}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+body {
+  background-color: #0d0e12;
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.sidebar-bg { background-color: #13151a; border-right: 1px solid #22252e; }
+.panel-bg { background-color: #161920; border: 1px solid #22252e; }
+.glass-input { background-color: #1c202b; border: 1px solid #2d3345; transition: border-color 0.15s ease; }
+.glass-input:focus { border-color: #a855f7; outline: none; box-shadow: 0 0 0 3px rgba(168,85,247,0.1); }
+.studio-btn { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); transition: all 0.2s ease; }
+.studio-btn:hover { background: linear-gradient(135deg, #b55fe6 0%, #8b46ff 100%); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(168,85,247,0.3); }
+.studio-btn:active { transform: translateY(0); }
+
+.preset-card {
+  border: 1px solid #2d3345;
+  background-color: #1c202b;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.preset-card:hover { border-color: #4a5568; }
+.preset-card.active {
+  border-color: #a855f7;
+  background-color: rgba(168, 85, 247, 0.1);
+}
+
+.option-pill {
+  background-color: #1c202b;
+  border: 1px solid #2d3345;
+  color: #94a3b8;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.option-pill:hover {
+  border-color: #3d4458;
+  color: #cbd5e1;
+  transform: translateY(-1px);
+}
+.option-pill.active {
+  border-color: #a855f7;
+  color: #ffffff;
+  background-color: rgba(168, 85, 247, 0.15);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.15);
+}
+
+.tag-section { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0d0e12; }
+::-webkit-scrollbar-thumb { background: #2d3345; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3d4458; }
+
+.fade-in { animation: fadeIn 0.4s ease; }
+.scale-in { animation: scaleIn 0.3s ease; }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+#mobileMenuBtn { display: flex; }
+@media (min-width: 768px) {
+  #mobileMenuBtn { display: none; }
+}
+#mobileSidebar { display: none; }
+#mobileSidebar.open { display: flex; }
+@media (min-width: 768px) {
+  #mobileSidebar { display: none !important; }
+}
+
+.gallery-card { transition: all 0.2s ease; }
+.gallery-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+.gallery-card img { transition: transform 0.3s ease; }
+.gallery-card:hover img { transform: scale(1.05); }
+
+.lightbox { animation: fadeIn 0.2s ease; }
+.lightbox img { animation: scaleIn 0.3s ease; }
+
+.toast { animation: slideInRight 0.3s ease; }
+@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }

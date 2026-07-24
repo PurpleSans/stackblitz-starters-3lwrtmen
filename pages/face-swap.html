@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Studio - Face Swap Tool</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <studio-sidebar></studio-sidebar>
+    <script type="module">import { requireAuth } from '../js/auth-guard.js'; requireAuth();</script>
+
+    <main class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+        <section class="w-full md:w-[420px] p-4 flex flex-col justify-between h-full overflow-y-auto border-r border-[#22252e] bg-[#13151a]">
+            <div class="space-y-6">
+                <div>
+                    <h1 class="text-xl font-bold">Face Swap Engine</h1>
+                    <p class="text-xs text-slate-400 mt-1">Blend a source face onto a target scene using canvas compositing.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">1. Source Face Image</label>
+                    <div class="border-2 border-dashed border-slate-700 hover:border-purple-500/50 bg-[#1c202b] rounded-xl p-4 text-center cursor-pointer transition relative group">
+                        <input type="file" id="sourceFile" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="previewUpload(this, 'sourcePreview')">
+                        <div id="sourcePreview" class="space-y-1">
+                            <i class="fa-solid fa-user-astronaut text-2xl text-slate-500 group-hover:text-purple-400 transition"></i>
+                            <p class="text-xs font-medium text-slate-300">Upload portrait photo</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">2. Target Base Scene</label>
+                    <div class="border-2 border-dashed border-slate-700 hover:border-purple-500/50 bg-[#1c202b] rounded-xl p-4 text-center cursor-pointer transition relative group">
+                        <input type="file" id="targetFile" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="previewUpload(this, 'targetPreview')">
+                        <div id="targetPreview" class="space-y-1">
+                            <i class="fa-solid fa-image text-2xl text-slate-500 group-hover:text-purple-400 transition"></i>
+                            <p class="text-xs font-medium text-slate-300">Upload backdrop file</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">3. Blend Opacity</label>
+                    <input type="range" id="blendSlider" min="20" max="100" value="75" oninput="document.getElementById('blendVal').innerText = this.value + '%'" class="w-full accent-purple-500 cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>Subtle</span>
+                        <span id="blendVal" class="text-purple-400 font-bold">75%</span>
+                        <span>Full</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">4. Face Position (X / Y)</label>
+                    <div class="flex gap-3">
+                        <input type="range" id="posX" min="0" max="100" value="50" oninput="document.getElementById('posXVal').innerText = this.value + '%'" class="w-full accent-purple-500 cursor-pointer">
+                        <input type="range" id="posY" min="0" max="100" value="30" oninput="document.getElementById('posYVal').innerText = this.value + '%'" class="w-full accent-purple-500 cursor-pointer">
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span id="posXVal">50%</span>
+                        <span id="posYVal">30%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-800 space-y-2">
+                <button onclick="processFaceSwap()" class="w-full studio-btn text-white py-3.5 px-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-shuffle"></i> Run Face Swap
+                </button>
+                <button onclick="saveSwapToGallery()" id="saveGalleryBtn" class="hidden w-full bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-folder-plus"></i> Save to Gallery
+                </button>
+            </div>
+        </section>
+
+        <section class="flex-1 p-6 flex flex-col items-center justify-center relative min-h-[350px]">
+            <div class="w-full max-w-xl aspect-square panel-bg rounded-2xl flex flex-col items-center justify-center p-4 relative overflow-hidden">
+                <div id="placeholderScreen" class="text-center space-y-3">
+                    <i class="fa-solid fa-wand-magic text-4xl text-slate-600 block"></i>
+                    <p class="text-sm font-medium text-slate-300">Upload both images, then run the swap.</p>
+                </div>
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
+                    <div class="w-10 h-10 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
+                    <p class="text-sm text-purple-400">Compositing face layers...</p>
+                </div>
+                <canvas id="swapCanvas" class="hidden max-w-full max-h-full rounded-xl"></canvas>
+            </div>
+            <div id="actionControls" class="hidden mt-4 text-xs text-emerald-400 font-semibold bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
+                Face swap complete! Save to gallery or download.
+            </div>
+        </section>
+    </main>
+
+    <script src="../components/sidebar.js"></script>
+    <script>
+        let sourceImg = null;
+        let targetImg = null;
+        let lastSwapDataUrl = null;
+
+        function previewUpload(input, elementId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById(elementId).innerHTML = `<img src="${e.target.result}" class="max-h-24 mx-auto rounded-lg object-cover">`;
+                    const img = new Image();
+                    img.onload = function() {
+                        if (elementId === 'sourcePreview') sourceImg = img;
+                        else targetImg = img;
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function processFaceSwap() {
+            if (!sourceImg || !targetImg) {
+                alert("Please upload both a source face and a target scene image.");
+                return;
+            }
+
+            const loader = document.getElementById('loadingOverlay');
+            const placeholder = document.getElementById('placeholderScreen');
+            const canvas = document.getElementById('swapCanvas');
+            const controls = document.getElementById('actionControls');
+            const saveBtn = document.getElementById('saveGalleryBtn');
+
+            loader.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            canvas.classList.add('hidden');
+            controls.classList.add('hidden');
+            saveBtn.classList.add('hidden');
+
+            setTimeout(() => {
+                const ctx = canvas.getContext('2d');
+
+                const maxDim = 768;
+                let w = targetImg.naturalWidth;
+                let h = targetImg.naturalHeight;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                    else { w = Math.round(w * maxDim / h); h = maxDim; }
+                }
+                canvas.width = w;
+                canvas.height = h;
+
+                ctx.drawImage(targetImg, 0, 0, w, h);
+
+                const blendOpacity = parseInt(document.getElementById('blendSlider').value) / 100;
+                const px = parseInt(document.getElementById('posX').value) / 100;
+                const py = parseInt(document.getElementById('posY').value) / 100;
+
+                const faceSize = Math.min(w, h) * 0.35;
+                const faceX = px * w - faceSize / 2;
+                const faceY = py * h - faceSize / 2;
+
+                ctx.globalAlpha = blendOpacity;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.drawImage(sourceImg, faceX, faceY, faceSize, faceSize);
+                ctx.globalAlpha = 1;
+
+                lastSwapDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+
+                loader.classList.add('hidden');
+                canvas.classList.remove('hidden');
+                controls.classList.remove('hidden');
+                saveBtn.classList.remove('hidden');
+            }, 800);
+        }
+
+        async function saveSwapToGallery() {
+            if (!lastSwapDataUrl) return;
+            try {
+                const m = await import('../js/supabase-client.js');
+                const { error } = await m.saveGeneration(lastSwapDataUrl, "Face Swap Composite", '', 'face-swap', 512, 512, null);
+                if (error) throw error;
+                alert("Saved to cloud gallery!");
+            } catch(e) {
+                alert("Could not save to cloud. Make sure you are signed in.");
+            }
+        }
+    </script>
+</body>
+</html>
